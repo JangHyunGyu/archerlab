@@ -1,0 +1,180 @@
+import { ACCOUNT } from './services.js';
+import { HttpError, boundedText, email } from './security.js';
+
+/** @typedef {'kakao' | 'naver' | 'github'} ExtraOAuthProvider */
+
+/**
+ * @typedef {{
+ *   KAKAO_CLIENT_ID?: string,
+ *   KAKAO_CLIENT_SECRET?: string,
+ *   NAVER_CLIENT_ID?: string,
+ *   NAVER_CLIENT_SECRET?: string,
+ *   GITHUB_CLIENT_ID?: string,
+ *   GITHUB_CLIENT_SECRET?: string
+ * }} OAuthEnv
+ */
+
+const CONFIGS = {
+  kakao: {
+    authUrl: 'https://kauth.kakao.com/oauth/authorize',
+    tokenUrl: 'https://kauth.kakao.com/oauth/token',
+    scope: 'profile_nickname account_email',
+  },
+  naver: {
+    authUrl: 'https://nid.naver.com/oauth2.0/authorize',
+    tokenUrl: 'https://nid.naver.com/oauth2.0/token',
+    scope: '',
+  },
+  github: {
+    authUrl: 'https://github.com/login/oauth/authorize',
+    tokenUrl: 'https://github.com/login/oauth/access_token',
+    scope: 'read:user user:email',
+  },
+};
+
+/** @param {OAuthEnv} env @param {ExtraOAuthProvider} provider */
+export function oauthCredentials(env, provider) {
+  if (provider === 'kakao') {
+    return { id: env.KAKAO_CLIENT_ID || '', secret: env.KAKAO_CLIENT_SECRET || '' };
+  }
+  if (provider === 'naver') {
+    return { id: env.NAVER_CLIENT_ID || '', secret: env.NAVER_CLIENT_SECRET || '' };
+  }
+  return { id: env.GITHUB_CLIENT_ID || '', secret: env.GITHUB_CLIENT_SECRET || '' };
+}
+
+/** @param {OAuthEnv} env @param {ExtraOAuthProvider} provider */
+export function oauthEnabled(env, provider) {
+  const { id, secret } = oauthCredentials(env, provider);
+  return Boolean(id && secret);
+}
+
+/** @param {OAuthEnv} env @param {ExtraOAuthProvider} provider @param {string} state */
+export function buildOAuthAuthorizeUrl(env, provider, state) {
+  if (!oauthEnabled(env, provider)) throw new HttpError(503, `${provider}_unavailable`);
+  const { id } = oauthCredentials(env, provider);
+  const cfg = CONFIGS[provider];
+  const url = new URL(cfg.authUrl);
+  url.searchParams.set('client_id', id);
+  url.searchParams.set('redirect_uri', `${ACCOUNT}/auth/${provider}/callback`);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('state', state);
+  if (cfg.scope) url.searchParams.set('scope', cfg.scope);
+  return url.href;
+}
+
+/**
+ * @param {OAuthEnv} env
+ * @param {ExtraOAuthProvider} provider
+ * @param {string} code
+ * @param {string} state
+ * @param {typeof fetch} [fetcher]
+ */
+export async function exchangeOAuthIdentity(env, provider, code, state, fetcher = fetch) {
+  if (!oauthEnabled(env, provider)) throw new HttpError(503, `${provider}_unavailable`);
+  const { id, secret } = oauthCredentials(env, provider);
+  const cfg = CONFIGS[provider];
+
+  const params = new URLSearchParams({
+    grant_type: 'authorization_code',
+    client_id: id,
+    client_secret: secret,
+    redirect_uri: `${ACCOUNT}/auth/${provider}/callback`,
+    code,
+  });
+  if (provider === 'naver') params.set('state', state);
+
+  const tokenRes = await fetcher(cfg.tokenUrl, {
+    method: 'POST',
+    signal: AbortSignal.timeout(10000),
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+    },
+    body: params,
+  });
+  if (!tokenRes.ok) throw new HttpError(400, `${provider}_invalid`);
+  /** @type {Record<string, unknown>} */
+  const tokenData = JSON.parse(await boundedText(tokenRes, 32768));
+  const accessToken = typeof tokenData.access_token === 'string' ? tokenData.access_token : '';
+  if (!accessToken) throw new HttpError(400, `${provider}_invalid`);
+
+  if (provider === 'kakao') {
+    const profileRes = await fetcher('https://kapi.kakao.com/v2/user/me', {
+      signal: AbortSignal.timeout(10000),
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+    });
+    if (!profileRes.ok) throw new HttpError(400, 'kakao_invalid');
+    /** @type {any} */
+    const profile = JSON.parse(await boundedText(profileRes, 32768));
+    const subject = profile?.id !== undefined && profile?.id !== null ? String(profile.id) : '';
+    const acct = profile?.kakao_account || {};
+    if (!subject || !acct.email || acct.is_email_valid === false || acct.is_email_verified !== true) {
+      throw new HttpError(400, 'oauth_email_required');
+    }
+    const cleanEmail = email(acct.email);
+    const rawName = String(acct.profile?.nickname || cleanEmail.split('@')[0]).trim();
+    return {
+      provider: /** @type {'kakao'} */ ('kakao'),
+      subject,
+      email: cleanEmail,
+      name: (rawName || cleanEmail.split('@')[0]).slice(0, 80),
+      authoritative: cleanEmail.endsWith('@kakao.com') || cleanEmail.endsWith('@daum.net') || cleanEmail.endsWith('@hanmail.net'),
+    };
+  }
+
+  if (provider === 'naver') {
+    const profileRes = await fetcher('https://openapi.naver.com/v1/nid/me', {
+      signal: AbortSignal.timeout(10000),
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+    });
+    if (!profileRes.ok) throw new HttpError(400, 'naver_invalid');
+    /** @type {any} */
+    const payload = JSON.parse(await boundedText(profileRes, 32768));
+    const info = payload?.response;
+    if (payload?.resultcode !== '00' || !info?.id || !info?.email) {
+      throw new HttpError(400, 'oauth_email_required');
+    }
+    const cleanEmail = email(info.email);
+    const rawName = String(info.nickname || info.name || cleanEmail.split('@')[0]).trim();
+    return {
+      provider: /** @type {'naver'} */ ('naver'),
+      subject: String(info.id),
+      email: cleanEmail,
+      name: (rawName || cleanEmail.split('@')[0]).slice(0, 80),
+      authoritative: cleanEmail.endsWith('@naver.com'),
+    };
+  }
+
+  // GitHub
+  const ghHeaders = {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'ArcherLab-Account',
+  };
+  const [userRes, emailsRes] = await Promise.all([
+    fetcher('https://api.github.com/user', { signal: AbortSignal.timeout(10000), headers: ghHeaders }),
+    fetcher('https://api.github.com/user/emails', { signal: AbortSignal.timeout(10000), headers: ghHeaders }),
+  ]);
+  if (!userRes.ok || !emailsRes.ok) throw new HttpError(400, 'github_invalid');
+  /** @type {any} */
+  const ghUser = JSON.parse(await boundedText(userRes, 32768));
+  /** @type {Array<{ email?: string, primary?: boolean, verified?: boolean }>} */
+  const ghEmails = JSON.parse(await boundedText(emailsRes, 32768));
+  if (!ghUser?.id || !Array.isArray(ghEmails)) throw new HttpError(400, 'github_invalid');
+  const candidates = ghEmails.filter(item => item && item.verified === true && typeof item.email === 'string');
+  candidates.sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)));
+  let cleanEmail = '';
+  for (const item of candidates) {
+    try { cleanEmail = email(item.email); break; } catch { /* skip non-whitelisted domain */ }
+  }
+  if (!cleanEmail) throw new HttpError(400, 'oauth_email_required');
+  const rawName = String(ghUser.name || ghUser.login || cleanEmail.split('@')[0]).trim();
+  return {
+    provider: /** @type {'github'} */ ('github'),
+    subject: String(ghUser.id),
+    email: cleanEmail,
+    name: (rawName || cleanEmail.split('@')[0]).slice(0, 80),
+    authoritative: false,
+  };
+}

@@ -1,7 +1,9 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { ACCOUNT, SESSIONS, SERVICES, registered, linkedPage, returnPath, safeReturnUrl, serviceKeyForHost } from './services.js';
-import { HttpError, random, digest, sign, verify, cookie, setCookie, jsonBody, string, email, canonicalEmailKey, ipSubnet, oneTimeCode, json, redirect, boundedText } from './security.js';
+import { HttpError, random, digest, sign, verify, cookie, setCookie, jsonBody, string, displayName, email, canonicalEmailKey, ipSubnet, oneTimeCode, json, redirect, boundedText } from './security.js';
 import { verifyGoogle } from './google.js';
+import { RP_ID, RP_NAME, b64uDecode, b64uEncode, verifyRegistration, verifyAuthentication } from './webauthn.js';
+import { oauthEnabled, buildOAuthAuthorizeUrl, exchangeOAuthIdentity } from './oauth.js';
 import { issueServiceToken, verifyServiceToken as verifyIssuedServiceToken } from './tokens.js';
 import { listCatalog, getUserEntitlements, hasEntitlement, getBillingSummary, createOrder, fulfillPaidOrder, recordWebhookEvent, BILLING_TERMS_VERSION } from './billing.js';
 import { getPaymentAdapter } from './payment-adapter.js';
@@ -12,6 +14,12 @@ import { getPaymentAdapter } from './payment-adapter.js';
  *   SESSION_SECRET?: string,
  *   GOOGLE_CLIENT_ID?: string,
  *   GOOGLE_CLIENT_SECRET?: string,
+ *   KAKAO_CLIENT_ID?: string,
+ *   KAKAO_CLIENT_SECRET?: string,
+ *   NAVER_CLIENT_ID?: string,
+ *   NAVER_CLIENT_SECRET?: string,
+ *   GITHUB_CLIENT_ID?: string,
+ *   GITHUB_CLIENT_SECRET?: string,
  *   BILLING_CHECKOUT_ENABLED?: string,
  *   BILLING_PROVIDER?: string,
  *   BILLING_TERMS_VERSION?: string,
@@ -24,8 +32,8 @@ import { getPaymentAdapter } from './payment-adapter.js';
  */
 /** @typedef {{hash:string, user_id:string, email:string, name:string, origin:string, parent_hash:string|null, expires_at:number}} Session */
 /** @typedef {{hash:string, browser_hash:string, origin:string, return_path:string, expires_at:number}} SsoRequest */
-/** @typedef {{hash:string, browser_hash:string, nonce:string, verifier:string, sso_request:string|null, return_url?:string|null, expires_at:number}} OAuthFlow */
-/** @typedef {{subject:string, email:string, name:string, sso_request:string|null, return_url?:string|null}} GooglePending */
+/** @typedef {{hash:string, browser_hash:string, nonce:string, verifier:string, sso_request:string|null, return_url?:string|null, provider?:string, expires_at:number}} OAuthFlow */
+/** @typedef {{subject:string, email:string, name:string, provider?:string, sso_request:string|null, return_url?:string|null}} GooglePending */
 const BROWSER = '__Host-al_browser';
 const CENTRAL = '__Host-al_account';
 const LOCAL = '__Host-al_service';
@@ -76,14 +84,14 @@ class Account {
     // Old frontend cookies cannot be replayed under names on the new session host.
     return (this.delivery === SESSIONS ? 'gateway:' : '') + await digest(token);
   }
-  /** @param {boolean} [crossService] */
-  async body(crossService = false) {
+  /** @param {boolean} [crossService] @param {number} [limit] */
+  async body(crossService = false, limit = 4096) {
     const origin = this.request.headers.get('Origin');
     let source = null;
     try { if (origin) source = new URL(origin); } catch { throw new HttpError(403, 'origin_denied'); }
     if (source && source.origin !== origin) throw new HttpError(403, 'origin_denied');
     if (!source || (origin !== this.url.origin && !(crossService && registered(source)))) throw new HttpError(403, 'origin_denied');
-    const body = await jsonBody(this.request);
+    const body = await jsonBody(this.request, limit);
     if (!await verify(this.secret, `csrf:${this.url.origin}:${this.browser}`, string(body.csrf, 64))) throw new HttpError(403, 'csrf_denied');
     return body;
   }
@@ -180,11 +188,27 @@ class Account {
     if (!user) throw new HttpError(503, 'temporarily_unavailable');
     return String(user.id);
   }
-  /** @param {string} userId @param {'email'|'google'} provider @param {string} subject */
+  /** @param {string} userId @param {'email'|'google'|'kakao'|'naver'|'github'} provider @param {string} subject */
   async identity(userId, provider, subject) {
     await this.db.prepare('INSERT OR IGNORE INTO identities(provider,subject,user_id) VALUES(?,?,?)').bind(provider, subject, userId).run();
     const row = await this.db.prepare('SELECT user_id FROM identities WHERE provider=? AND subject=?').bind(provider, subject).first();
     if (row?.user_id !== userId) throw new HttpError(409, 'identity_conflict');
+  }
+  /** @param {string} userId */
+  async linkedMeta(userId) {
+    const [idRows, pkRows] = await Promise.all([
+      this.db.prepare('SELECT DISTINCT provider FROM identities WHERE user_id = ?').bind(userId).all(),
+      this.db.prepare('SELECT credential_id, device_name, created_at, last_used_at FROM passkeys WHERE user_id = ? ORDER BY created_at DESC').bind(userId).all(),
+    ]);
+    const providers = (idRows?.results || []).map(r => String(r.provider));
+    const passkeys = (pkRows?.results || []).map(r => ({
+      id: String(r.credential_id),
+      deviceName: String(r.device_name || ''),
+      createdAt: Number(r.created_at),
+      lastUsedAt: r.last_used_at === null ? null : Number(r.last_used_at),
+    }));
+    if (passkeys.length > 0 && !providers.includes('passkey')) providers.push('passkey');
+    return { providers, passkeys };
   }
   /** @param {string} hash @param {string|null} requestToken @param {string|null} [returnUrl] */
   async finish(hash, requestToken, returnUrl = null) {
@@ -216,10 +240,19 @@ class Account {
         returnUrl: cleanReturn,
       };
     }
+    const meta = session && this.url.origin === ACCOUNT ? await this.linkedMeta(session.user_id) : null;
     return json({
-      user: session ? { id: session.user_id, name: session.name, email: session.email } : null,
+      user: session ? { id: session.user_id, name: session.name, email: session.email, ...(meta ? { providers: meta.providers } : {}) } : null,
+      ...(meta ? { passkeys: meta.passkeys } : {}),
       csrf: await this.csrf(), pendingEmail: pending?.email || null,
-      providers: { google: Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET), email: this.env.EMAIL_ENABLED === 'true' },
+      providers: {
+        google: Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET),
+        kakao: oauthEnabled(this.env, 'kakao'),
+        naver: oauthEnabled(this.env, 'naver'),
+        github: oauthEnabled(this.env, 'github'),
+        passkey: true,
+        email: this.env.EMAIL_ENABLED === 'true',
+      },
       target: targetInfo,
     });
   }
@@ -277,7 +310,10 @@ class Account {
     await this.identity(userId, 'email', address);
     const pending = /** @type {GooglePending|null} */ (await this.db.prepare('DELETE FROM pending_google WHERE browser_hash=? AND email=? AND expires_at>? RETURNING *')
       .bind(browserHash, address, now()).first());
-    if (pending) await this.identity(userId, 'google', pending.subject);
+    if (pending) {
+      const pendingProvider = /** @type {'google'|'kakao'|'naver'|'github'} */ (pending.provider || 'google');
+      await this.identity(userId, pendingProvider, pending.subject);
+    }
     const hash = await this.centralSession(userId);
     const reqToken = consumed.sso_request ? String(consumed.sso_request) : pending?.sso_request || null;
     const retUrl = consumed.return_url ? String(consumed.return_url) : pending?.return_url || null;
@@ -339,6 +375,172 @@ class Account {
     }
     return redirect(await this.finish(await this.centralSession(userId), flow.sso_request, flow.return_url || null));
   }
+  /** @param {'kakao'|'naver'|'github'} provider */
+  async oauthStart(provider) {
+    const body = await this.body(); await this.ipLimit();
+    const requestToken = body.request ? string(body.request, 43) : null;
+    if (requestToken && !await this.ssoRequest(requestToken)) throw new HttpError(400, 'request_expired');
+    const cleanReturn = !requestToken && body.returnUrl ? safeReturnUrl(body.returnUrl) : null;
+    const state = random(); const verifier = random(); const nonce = random();
+    const redirectUrl = buildOAuthAuthorizeUrl(this.env, provider, state);
+    await this.db.prepare('INSERT INTO oauth_flows(hash,browser_hash,nonce,verifier,sso_request,return_url,provider,expires_at) VALUES(?,?,?,?,?,?,?,?)')
+      .bind(await digest(state), await digest(this.browser), nonce, verifier, requestToken, cleanReturn, provider, now() + 600).run();
+    return json({ redirect: redirectUrl });
+  }
+  /** @param {'kakao'|'naver'|'github'} provider */
+  async oauthCallback(provider) {
+    const state = this.url.searchParams.get('state') || '';
+    const flow = /** @type {OAuthFlow|null} */ (await this.db.prepare("DELETE FROM oauth_flows WHERE hash=? AND browser_hash=? AND COALESCE(provider,'google')=? AND expires_at>? RETURNING *")
+      .bind(await digest(state), await digest(this.browser), provider, now()).first());
+    if (!flow) throw new HttpError(400, `${provider}_invalid`);
+    if (this.url.searchParams.has('error')) return redirect(`${ACCOUNT}/?error=${provider}_cancelled`);
+    const code = this.url.searchParams.get('code');
+    if (!code || code.length > 4096) throw new HttpError(400, `${provider}_invalid`);
+    let identity;
+    try {
+      identity = await exchangeOAuthIdentity(this.env, provider, code, state);
+    } catch (err) {
+      if (err instanceof HttpError && err.message === 'oauth_email_required') {
+        const target = new URL('/', ACCOUNT);
+        target.searchParams.set('error', 'oauth_email_required');
+        if (flow.sso_request) target.searchParams.set('request', flow.sso_request);
+        else if (flow.return_url) target.searchParams.set('return', flow.return_url);
+        return redirect(target.href);
+      }
+      throw err;
+    }
+    const known = await this.db.prepare('SELECT user_id FROM identities WHERE provider=? AND subject=?').bind(provider, identity.subject).first();
+    let userId;
+    if (known) userId = String(known.user_id);
+    else {
+      const existing = await this.db.prepare('SELECT id FROM users WHERE email=?').bind(identity.email).first();
+      if (existing || !identity.authoritative) {
+        await this.db.prepare(`INSERT INTO pending_google(browser_hash,subject,email,name,provider,sso_request,return_url,expires_at) VALUES(?,?,?,?,?,?,?,?)
+          ON CONFLICT(browser_hash) DO UPDATE SET subject=excluded.subject,email=excluded.email,name=excluded.name,provider=excluded.provider,sso_request=excluded.sso_request,return_url=excluded.return_url,expires_at=excluded.expires_at`)
+          .bind(await digest(this.browser), identity.subject, identity.email, identity.name, provider, flow.sso_request, flow.return_url || null, now() + 600).run();
+        const target = new URL('/', ACCOUNT);
+        if (flow.sso_request) target.searchParams.set('request', flow.sso_request);
+        else if (flow.return_url) target.searchParams.set('return', flow.return_url);
+        return redirect(target.href);
+      }
+      userId = await this.user(identity.email, identity.name);
+      await this.identity(userId, provider, identity.subject);
+    }
+    return redirect(await this.finish(await this.centralSession(userId), flow.sso_request, flow.return_url || null));
+  }
+  async updateProfile() {
+    const body = await this.body(true);
+    const session = /** @type {Session|null} */ (await this.session());
+    if (!session) throw new HttpError(401, 'login_required');
+    await this.limit(`profile:${session.user_id}`, 10, 600);
+    const nextName = displayName(body.name);
+    await this.db.prepare('UPDATE users SET name = ? WHERE id = ?').bind(nextName, session.user_id).run();
+    return json({ user: { id: session.user_id, name: nextName, email: session.email } });
+  }
+  async passkeyRegisterStart() {
+    await this.body();
+    const session = /** @type {Session|null} */ (await this.session());
+    if (!session) throw new HttpError(401, 'login_required');
+    await this.limit(`passkey-reg:${session.user_id}`, 15, 600);
+    const existingRows = await this.db.prepare('SELECT credential_id FROM passkeys WHERE user_id = ?').bind(session.user_id).all();
+    const existingIds = (existingRows?.results || []).map(r => String(r.credential_id));
+    if (existingIds.length >= 10) throw new HttpError(400, 'passkey_limit');
+    const challenge = random(32);
+    await this.db.prepare('INSERT INTO webauthn_challenges(hash,browser_hash,user_id,kind,sso_request,return_url,expires_at) VALUES(?,?,?,?,NULL,NULL,?)')
+      .bind(await digest(challenge), await digest(this.browser), session.user_id, 'register', now() + 300).run();
+    return json({
+      rp: { name: RP_NAME, id: RP_ID },
+      user: { id: b64uEncode(new TextEncoder().encode(session.user_id)), name: session.email, displayName: session.name },
+      challenge,
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      timeout: 60000,
+      attestation: 'none',
+      authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+      excludeCredentials: existingIds.map(id => ({ id, type: 'public-key' })),
+    });
+  }
+  async passkeyRegisterFinish() {
+    const body = await this.body(false, 16384);
+    const session = /** @type {Session|null} */ (await this.session());
+    if (!session) throw new HttpError(401, 'login_required');
+    const rawId = string(body.rawId, 1024);
+    const clientDataJSON = string(body.clientDataJSON, 4096);
+    const attestationObject = string(body.attestationObject, 12000);
+    let clientChallenge = '';
+    try {
+      const parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(b64uDecode(clientDataJSON)));
+      if (typeof parsed.challenge === 'string') clientChallenge = parsed.challenge;
+    } catch { throw new HttpError(400, 'passkey_invalid'); }
+    if (!clientChallenge) throw new HttpError(400, 'passkey_invalid');
+    const ch = await this.db.prepare("DELETE FROM webauthn_challenges WHERE hash=? AND browser_hash=? AND user_id=? AND kind='register' AND expires_at>? RETURNING *")
+      .bind(await digest(clientChallenge), await digest(this.browser), session.user_id, now()).first();
+    if (!ch) throw new HttpError(400, 'passkey_invalid');
+    const existingRows = await this.db.prepare('SELECT credential_id FROM passkeys WHERE user_id = ?').bind(session.user_id).all();
+    if ((existingRows?.results || []).length >= 10) throw new HttpError(400, 'passkey_limit');
+    const verified = await verifyRegistration({ expectedChallenge: clientChallenge, clientDataJSON, attestationObject, rawId });
+    const dup = await this.db.prepare('SELECT user_id FROM passkeys WHERE credential_id = ?').bind(verified.credentialId).first();
+    if (dup) throw new HttpError(409, 'passkey_exists');
+    const rawDev = typeof body.deviceName === 'string' ? body.deviceName.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 40) : '';
+    const transports = Array.isArray(body.transports)
+      ? JSON.stringify(body.transports.filter(item => typeof item === 'string').slice(0, 6))
+      : '[]';
+    const stamp = now();
+    await this.db.prepare(
+      'INSERT INTO passkeys(credential_id,user_id,public_key_jwk,alg,counter,transports,device_name,created_at,last_used_at) VALUES(?,?,?,?,?,?,?,?,NULL)'
+    ).bind(verified.credentialId, session.user_id, verified.publicKeyJwk, verified.alg, verified.counter, transports, rawDev, stamp).run();
+    return json({ ok: true, passkey: { id: verified.credentialId, deviceName: rawDev, createdAt: stamp } });
+  }
+  async passkeyLoginStart() {
+    const body = await this.body(); await this.ipLimit();
+    const requestToken = body.request ? string(body.request, 43) : null;
+    if (requestToken && !await this.ssoRequest(requestToken)) throw new HttpError(400, 'request_expired');
+    const cleanReturn = !requestToken && body.returnUrl ? safeReturnUrl(body.returnUrl) : null;
+    const challenge = random(32);
+    await this.db.prepare("INSERT INTO webauthn_challenges(hash,browser_hash,user_id,kind,sso_request,return_url,expires_at) VALUES(?,?,NULL,'login',?,?,?)")
+      .bind(await digest(challenge), await digest(this.browser), requestToken, cleanReturn, now() + 300).run();
+    return json({ challenge, rpId: RP_ID, timeout: 60000, userVerification: 'preferred' });
+  }
+  async passkeyLoginFinish() {
+    const body = await this.body(false, 16384); await this.ipLimit();
+    const rawId = string(body.rawId, 1024);
+    const clientDataJSON = string(body.clientDataJSON, 4096);
+    const authenticatorData = string(body.authenticatorData, 2048);
+    const signature = string(body.signature, 1024);
+    let clientChallenge = '';
+    try {
+      const parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(b64uDecode(clientDataJSON)));
+      if (typeof parsed.challenge === 'string') clientChallenge = parsed.challenge;
+    } catch { throw new HttpError(401, 'passkey_invalid'); }
+    if (!clientChallenge) throw new HttpError(401, 'passkey_invalid');
+    const ch = await this.db.prepare("DELETE FROM webauthn_challenges WHERE hash=? AND browser_hash=? AND kind='login' AND expires_at>? RETURNING *")
+      .bind(await digest(clientChallenge), await digest(this.browser), now()).first();
+    if (!ch) throw new HttpError(401, 'passkey_invalid');
+    const cred = await this.db.prepare('SELECT credential_id, user_id, public_key_jwk, alg, counter FROM passkeys WHERE credential_id = ?').bind(rawId).first();
+    if (!cred) throw new HttpError(401, 'passkey_invalid');
+    const verified = await verifyAuthentication({
+      expectedChallenge: clientChallenge,
+      clientDataJSON,
+      authenticatorData,
+      signature,
+      storedPublicKeyJwk: String(cred.public_key_jwk),
+      storedAlg: Number(cred.alg),
+      storedCounter: Number(cred.counter),
+    });
+    await this.db.prepare('UPDATE passkeys SET counter = ?, last_used_at = ? WHERE credential_id = ?')
+      .bind(verified.newCounter, now(), rawId).run();
+    const hash = await this.centralSession(String(cred.user_id));
+    const reqToken = ch.sso_request ? String(ch.sso_request) : null;
+    const retUrl = ch.return_url ? String(ch.return_url) : null;
+    return json({ redirect: await this.finish(hash, reqToken, retUrl) });
+  }
+  async passkeyDelete() {
+    const body = await this.body();
+    const session = /** @type {Session|null} */ (await this.session());
+    if (!session) throw new HttpError(401, 'login_required');
+    const id = string(body.id, 1024);
+    await this.db.prepare('DELETE FROM passkeys WHERE credential_id = ? AND user_id = ?').bind(id, session.user_id).run();
+    return json({ ok: true });
+  }
   async serviceToken() {
     await this.body();
     const session = /** @type {Session|null} */ (await this.session());
@@ -384,6 +586,18 @@ class Account {
     if (this.request.method === 'POST' && central && path === '/api/email/verify') return this.emailVerify();
     if (this.request.method === 'POST' && central && path === '/auth/google/start') return this.googleStart();
     if (this.request.method === 'GET' && central && path === '/auth/google/callback') return this.googleCallback();
+    if (this.request.method === 'POST' && central && path === '/auth/kakao/start') return this.oauthStart('kakao');
+    if (this.request.method === 'GET' && central && path === '/auth/kakao/callback') return this.oauthCallback('kakao');
+    if (this.request.method === 'POST' && central && path === '/auth/naver/start') return this.oauthStart('naver');
+    if (this.request.method === 'GET' && central && path === '/auth/naver/callback') return this.oauthCallback('naver');
+    if (this.request.method === 'POST' && central && path === '/auth/github/start') return this.oauthStart('github');
+    if (this.request.method === 'GET' && central && path === '/auth/github/callback') return this.oauthCallback('github');
+    if (this.request.method === 'POST' && central && path === '/api/profile') return this.updateProfile();
+    if (this.request.method === 'POST' && central && path === '/api/passkey/register/start') return this.passkeyRegisterStart();
+    if (this.request.method === 'POST' && central && path === '/api/passkey/register/finish') return this.passkeyRegisterFinish();
+    if (this.request.method === 'POST' && central && path === '/api/passkey/login/start') return this.passkeyLoginStart();
+    if (this.request.method === 'POST' && central && path === '/api/passkey/login/finish') return this.passkeyLoginFinish();
+    if (this.request.method === 'POST' && central && path === '/api/passkey/delete') return this.passkeyDelete();
     if (this.request.method === 'POST' && central && path === '/api/sso') {
       const body = await this.body(true); const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
@@ -410,7 +624,15 @@ class Account {
     if (this.request.method === 'GET' && central && path === '/api/billing/me') {
       const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
-      return json(await getBillingSummary(this.env, this.db, session.user_id, now()));
+      const [summary, meta] = await Promise.all([
+        getBillingSummary(this.env, this.db, session.user_id, now()),
+        this.linkedMeta(session.user_id),
+      ]);
+      return json({
+        ...summary,
+        user: { id: session.user_id, name: session.name, email: session.email, providers: meta.providers },
+        passkeys: meta.passkeys,
+      });
     }
     if (this.request.method === 'POST' && central && path === '/api/billing/orders') {
       const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
@@ -619,7 +841,7 @@ const worker = {
   async scheduled(controller, env) {
     const time = now();
     await env.DB.batch([
-      ...['sso_codes', 'sso_requests', 'oauth_flows', 'pending_google', 'email_challenges', 'sessions', 'rate_limits']
+      ...['sso_codes', 'sso_requests', 'oauth_flows', 'pending_google', 'email_challenges', 'webauthn_challenges', 'sessions', 'rate_limits']
         .map(table => env.DB.prepare(`DELETE FROM ${table} WHERE expires_at<=?`).bind(time)),
       env.DB.prepare(`UPDATE billing_orders SET status='cancelled', updated_at=? WHERE status='created' AND expires_at<=?`).bind(time, time),
     ]);

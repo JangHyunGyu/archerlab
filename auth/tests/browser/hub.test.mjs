@@ -53,7 +53,21 @@ test('the native hub account entry fits signed-in and guest headers in both lang
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
       await page.setViewportSize({width:390,height:844});await page.screenshot({path:`test-results/hub-${language}-${signedIn?'member':'guest'}.png`});
-      await page.locator('[data-account-link]').click();await page.waitForURL(url=>url.origin===account&&url.pathname==='/account');
+      if(!signedIn) {
+        await page.locator('[data-account-link]').click();
+      } else {
+        await page.locator('[data-account-link]').click();
+        const popover = page.locator('[data-archerlab-hub-popover]');
+        await popover.locator('.menu').waitFor({state:'visible'});
+        for(const [vw, vh] of [[390,844],[768,1024],[1440,900]]) {
+          await page.setViewportSize({width:vw,height:vh});
+          await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          const box = await popover.locator('.menu').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};});
+          assert.ok(box.left>=0&&box.right<=vw&&box.top>=0&&box.bottom<=vh,`hub popover ${vw}x${vh}: ${JSON.stringify(box)}`);
+        }
+        await popover.locator('[data-action="manage"]').click();
+      }
+      await page.waitForURL(url=>url.origin===account&&url.pathname==='/account');
       await page.getByRole('heading',{name:signedIn?(language==='ko'?'내 계정':'My account'):(language==='ko'?'로그인':'Sign in'),exact:true}).waitFor();
       assert.equal(await page.locator('#guest').isVisible(),!signedIn);
     } finally {await ctx.close();}

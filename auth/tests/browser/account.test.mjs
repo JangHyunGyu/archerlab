@@ -85,8 +85,11 @@ test('central sign-in syncs every linked service with visible badge, in-place lo
       await page.setViewportSize({ width, height });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `service badge ${width}x${height}: overflow`);
     }
-    // Sign out directly from the badge menu
-    await page.locator('archerlab-account-badge').locator('.menu button').click();
+    // Sign out directly from the badge menu using 2-step confirmation
+    const logoutBtn = page.locator('archerlab-account-badge').locator('[data-action="logout"]');
+    await logoutBtn.click();
+    assert.ok(await page.evaluate(() => Boolean(window.archerlabAccount.user)), 'first logout tap arms confirmation only');
+    await logoutBtn.click();
     await page.waitForFunction(() => window.archerlabAccount.user === null);
 
     await page.goto(service + '/');
@@ -220,4 +223,64 @@ test('simultaneous service tabs keep independent browser proofs and sessions', a
     const jar = await ctx.cookies(SESSIONS);
     for (const key of ['harem', 'cupid']) assert.ok(jar.some(cookie => cookie.name === '__Host-al_service_' + key && cookie.httpOnly));
   } finally { await ctx.close(); }
+});
+
+test('mini my-page popover avoids overflow-hidden clipping across all 16 viewports, loads credits lazily, and updates nickname inline', async () => {
+  const member = new Browser(fixture.mf, '203.0.113.99');
+  await emailLogin(member, fixture, 'popover-16vp@gmail.com');
+  const st = (await member.json(account + '/api/status')).data;
+  fixture.mockCredits.set(st.user.id, { exists: true, balance: 3500, orders: new Set(), spent: 0 });
+
+  const ctx = await context({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await ctx.addCookies([...member.cookies.get(account)].map(([name, value]) => ({ name, value, domain: 'account.archerlab.dev', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })));
+  const page = await ctx.newPage();
+  const sizes = [[280, 653], [320, 568], [360, 800], [390, 844], [430, 932], [568, 320], [844, 390], [390, 420], [768, 1024], [820, 1180], [1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]];
+  try {
+    await page.goto(service + '/');
+    await page.evaluate(() => {
+      document.open();
+      document.write('<!doctype html><html lang="ko"><head><title>Clip Test</title><style>body{margin:0}.app{width:min(430px,100%);margin:0 auto;overflow:hidden;border:1px solid #444;min-height:100vh}.hdr{display:flex;justify-content:flex-end;padding:12px}</style></head><body><div class="app"><header class="hdr"><span data-archerlab-account-slot></span></header><main><h1>Clip</h1></main></div></body></html>');
+      document.close();
+      return window.archerlabAccount.refresh();
+    });
+    await page.waitForFunction(() => Boolean(window.archerlabAccount?.user));
+    const badge = page.locator('archerlab-account-badge');
+    await badge.locator('.trigger').click();
+    const menu = badge.locator('.menu');
+    await menu.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => {
+      const b = document.querySelector('archerlab-account-badge');
+      return b && b.shadowRoot && /3,500원/.test(b.shadowRoot.textContent || '');
+    });
+
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const box = await menu.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+      });
+      assert.ok(box.left >= 0 && box.right <= width, `${width}x${height}: horizontal clip/overflow ${JSON.stringify(box)}`);
+      assert.ok(box.top >= 0 && box.bottom <= height, `${width}x${height}: vertical clip/overflow ${JSON.stringify(box)}`);
+      assert.ok(box.width >= 250, `${width}x${height}: squeezed width ${box.width}`);
+      if (width <= 639 || height <= 479) {
+        assert.ok(box.bottom >= height - 2, `${width}x${height}: mobile bottom-sheet flush`);
+      }
+      const btnBoxes = await badge.evaluate(host => {
+        const els = host.shadowRoot.querySelectorAll('.menu button, .menu a, .menu input');
+        return Array.from(els).filter(el => el.offsetParent !== null).map(el => el.getBoundingClientRect().height);
+      });
+      assert.ok(btnBoxes.every(h => h >= 43.5), `${width}x${height}: popover touch target < 44px: ${JSON.stringify(btnBoxes)}`);
+    }
+
+    // Inline nickname edit inside popover
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await badge.locator('[data-action="edit-name"]').click();
+    await badge.locator('.name-input').fill('테스터닉네임');
+    await badge.locator('[data-action="save-name"]').click();
+    await page.waitForFunction(() => window.archerlabAccount?.user?.name === '테스터닉네임');
+    assert.match(await badge.locator('.trigger').textContent(), /테스터닉네임/);
+  } finally {
+    await ctx.close();
+  }
 });

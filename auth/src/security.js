@@ -59,11 +59,11 @@ export async function boundedText(request, limit) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
 }
-/** @param {Request} request @returns {Promise<Record<string, unknown>>} */
-export async function jsonBody(request) {
+/** @param {Request} request @param {number} [limit] @returns {Promise<Record<string, unknown>>} */
+export async function jsonBody(request, limit = 4096) {
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') || '')) throw new HttpError(415, 'json_required');
   try {
-    const value = JSON.parse(await boundedText(request, 4096));
+    const value = JSON.parse(await boundedText(request, limit));
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
     return value;
   } catch (error) {
@@ -75,6 +75,13 @@ export async function jsonBody(request) {
 export function string(value, limit = 256) {
   if (typeof value !== 'string' || value.length > limit) throw new HttpError(400, 'invalid_request');
   return value;
+}
+/** @param {unknown} value */
+export function displayName(value) {
+  if (typeof value !== 'string') throw new HttpError(400, 'invalid_name');
+  const clean = value.replace(/[\x00-\x1f\x7f]/g, '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean.length > 40) throw new HttpError(400, 'invalid_name');
+  return clean;
 }
 
 // 8개 지원 언어권(ko, en, ja, es, fr, de, pt, zh) 및 글로벌 메이저 이메일 제공자 화이트리스트

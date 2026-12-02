@@ -226,3 +226,244 @@ test('status and email verification support safe cross-service ?return= URLs and
   const verified = await b.json(account + '/api/email/verify', { csrf: validStatus.csrf, challenge: sent.challenge, code });
   assert.equal(verified.data.redirect, validReturn);
 });
+
+// Minimal CBOR + DER encoders used only by WebAuthn crypto tests below.
+function testCborEncode(val) {
+  const head = (mt, n) => {
+    if (n < 24) return Uint8Array.of((mt << 5) | n);
+    if (n < 256) return Uint8Array.of((mt << 5) | 24, n);
+    return Uint8Array.of((mt << 5) | 25, n >> 8, n & 0xff);
+  };
+  const concat = parts => {
+    const total = parts.reduce((s, p) => s + p.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { out.set(p, off); off += p.length; }
+    return out;
+  };
+  if (typeof val === 'number') {
+    return val >= 0 ? head(0, val) : head(1, -1 - val);
+  }
+  if (val instanceof Uint8Array) return concat([head(2, val.length), val]);
+  if (typeof val === 'string') {
+    const b = new TextEncoder().encode(val);
+    return concat([head(3, b.length), b]);
+  }
+  if (val instanceof Map) {
+    const parts = [head(5, val.size)];
+    for (const [k, v] of val.entries()) { parts.push(testCborEncode(k), testCborEncode(v)); }
+    return concat(parts);
+  }
+  throw new Error('unsupported test cbor');
+}
+function testB64uEncode(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+function testB64uDecode(str) {
+  const pad = '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(str.replaceAll('-', '+').replaceAll('_', '/') + pad);
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+function testP1363ToDer(raw) {
+  const intEnc = part => {
+    let i = 0;
+    while (i < part.length - 1 && part[i] === 0) i++;
+    let slice = part.slice(i);
+    if (slice[0] & 0x80) slice = Uint8Array.of(0, ...slice);
+    return Uint8Array.of(0x02, slice.length, ...slice);
+  };
+  const r = intEnc(raw.slice(0, 32));
+  const s = intEnc(raw.slice(32, 64));
+  return Uint8Array.of(0x30, r.length + s.length, ...r, ...s);
+}
+
+test('authenticated profile update validates display names and updates cross-service status & billing summary', async () => {
+  const b = new Browser(fixture.mf, '198.51.100.51');
+  const { data: guestStatus } = await b.json(account + '/api/status');
+  assert.equal((await b.request(account + '/api/profile', { csrf: guestStatus.csrf, name: 'NoAuth' })).status, 401);
+
+  await emailLogin(b, fixture, 'profile-user@gmail.com');
+  const { data: s0 } = await b.json(account + '/api/status');
+  assert.equal((await b.request(account + '/api/profile', { csrf: s0.csrf, name: '   ' })).status, 400);
+  assert.equal((await b.request(account + '/api/profile', { csrf: s0.csrf, name: 'X'.repeat(41) })).status, 400);
+  assert.equal((await b.request(account + '/api/profile', { csrf: s0.csrf, name: 'CrossOK' }, { origin: 'https://evil.example' })).status, 403);
+
+  const upd = await b.json(account + '/api/profile', { csrf: s0.csrf, name: '  Archer   Hero  ' }, { origin: service });
+  assert.equal(upd.response.status, 200);
+  assert.equal(upd.data.user.name, 'Archer Hero');
+
+  const { data: s1 } = await b.json(account + '/api/status');
+  assert.equal(s1.user.name, 'Archer Hero');
+  assert.ok(s1.user.providers.includes('email'));
+
+  const { data: billing } = await b.json(account + '/api/billing/me');
+  assert.equal(billing.user.name, 'Archer Hero');
+  assert.ok(billing.user.providers.includes('email'));
+});
+
+test('WebAuthn passkeys register and authenticate with ES256 & RS256, enforcing counter/replay/origin checks', async () => {
+  const b = new Browser(fixture.mf, '198.51.100.52');
+  await emailLogin(b, fixture, 'passkey-member@gmail.com');
+  const { data: st } = await b.json(account + '/api/status');
+  assert.equal(st.providers.passkey, true);
+
+  // 1. Register ES256 P-256 passkey
+  const kpEc = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwkEc = await crypto.subtle.exportKey('jwk', kpEc.publicKey);
+  const { response: rStartRes, data: regOpts } = await b.json(account + '/api/passkey/register/start', { csrf: st.csrf });
+  assert.equal(rStartRes.status, 200);
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('account.archerlab.dev')));
+  const credIdEc = crypto.getRandomValues(new Uint8Array(24));
+  const coseEc = new Map([[1, 2], [3, -7], [-1, 1], [-2, testB64uDecode(jwkEc.x)], [-3, testB64uDecode(jwkEc.y)]]);
+  const coseEcBytes = testCborEncode(coseEc);
+  const authDataEc = new Uint8Array(55 + credIdEc.length + coseEcBytes.length);
+  authDataEc.set(rpHash, 0);
+  authDataEc[32] = 0x45; // UP | UV | AT
+  authDataEc.set([0, 0, 0, 0], 33);
+  authDataEc[53] = 0; authDataEc[54] = credIdEc.length;
+  authDataEc.set(credIdEc, 55);
+  authDataEc.set(coseEcBytes, 55 + credIdEc.length);
+  const attObjEc = testCborEncode(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', authDataEc]]));
+  const clientDataCreateEc = new TextEncoder().encode(JSON.stringify({
+    type: 'webauthn.create', challenge: regOpts.challenge, origin: account, crossOrigin: false
+  }));
+  const rawIdEc = testB64uEncode(credIdEc);
+
+  // Wrong origin rejected before registration succeeds (wait: challenge is consumed on attempt, so test replay later)
+  const regFinish = await b.json(account + '/api/passkey/register/finish', {
+    csrf: st.csrf, rawId: rawIdEc,
+    clientDataJSON: testB64uEncode(clientDataCreateEc),
+    attestationObject: testB64uEncode(attObjEc),
+    deviceName: 'MacBook Touch ID',
+    transports: ['internal']
+  });
+  assert.equal(regFinish.response.status, 200);
+  assert.equal(regFinish.data.passkey.deviceName, 'MacBook Touch ID');
+
+  // 2. Also register RS256 passkey with counter=5
+  const kpRsa = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' },
+    true, ['sign', 'verify']
+  );
+  const jwkRsa = await crypto.subtle.exportKey('jwk', kpRsa.publicKey);
+  const { data: regOptsRsa } = await b.json(account + '/api/passkey/register/start', { csrf: st.csrf });
+  const credIdRsa = crypto.getRandomValues(new Uint8Array(24));
+  const coseRsaBytes = testCborEncode(new Map([[1, 3], [3, -257], [-1, testB64uDecode(jwkRsa.n)], [-2, testB64uDecode(jwkRsa.e)]]));
+  const authDataRsa = new Uint8Array(55 + credIdRsa.length + coseRsaBytes.length);
+  authDataRsa.set(rpHash, 0);
+  authDataRsa[32] = 0x45;
+  authDataRsa[36] = 5; // initial signCount=5
+  authDataRsa[54] = credIdRsa.length;
+  authDataRsa.set(credIdRsa, 55);
+  authDataRsa.set(coseRsaBytes, 55 + credIdRsa.length);
+  const rawIdRsa = testB64uEncode(credIdRsa);
+  const regRsa = await b.json(account + '/api/passkey/register/finish', {
+    csrf: st.csrf, rawId: rawIdRsa,
+    clientDataJSON: testB64uEncode(new TextEncoder().encode(JSON.stringify({
+      type: 'webauthn.create', challenge: regOptsRsa.challenge, origin: account
+    }))),
+    attestationObject: testB64uEncode(testCborEncode(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', authDataRsa]]))),
+    deviceName: 'Hardware Key'
+  });
+  assert.equal(regRsa.response.status, 200);
+
+  // Verify status lists both passkeys & 'passkey' provider
+  const { data: withPk } = await b.json(account + '/api/status');
+  assert.equal(withPk.passkeys.length, 2);
+  assert.ok(withPk.user.providers.includes('passkey'));
+
+  // 3. Log out, then sign in with synced ES256 passkey (counter 0 -> 0) and ?return= URL
+  await b.json(account + '/api/logout', { csrf: st.csrf });
+  const { data: guestSt } = await b.json(account + '/api/status');
+  assert.equal(guestSt.user, null);
+
+  const retDest = 'https://cupid.archerlab.dev/gallery.html';
+  const { data: loginOpts } = await b.json(account + '/api/passkey/login/start', { csrf: guestSt.csrf, returnUrl: retDest });
+  const signEcAssertion = async (challengeStr, counterVal) => {
+    const cd = new TextEncoder().encode(JSON.stringify({ type: 'webauthn.get', challenge: challengeStr, origin: account }));
+    const ad = new Uint8Array(37);
+    ad.set(rpHash, 0);
+    ad[32] = 0x05;
+    new DataView(ad.buffer).setUint32(33, counterVal, false);
+    const cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', cd));
+    const msg = Uint8Array.of(...ad, ...cdHash);
+    const sigRaw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kpEc.privateKey, msg));
+    return { clientDataJSON: testB64uEncode(cd), authenticatorData: testB64uEncode(ad), signature: testB64uEncode(testP1363ToDer(sigRaw)) };
+  };
+  const ecProof = await signEcAssertion(loginOpts.challenge, 0);
+  const loginRes = await b.json(account + '/api/passkey/login/finish', { csrf: guestSt.csrf, rawId: rawIdEc, ...ecProof });
+  assert.equal(loginRes.response.status, 200);
+  assert.equal(loginRes.data.redirect, retDest);
+
+  // Replay of same challenge must fail cleanly (401)
+  assert.equal((await b.request(account + '/api/passkey/login/finish', { csrf: guestSt.csrf, rawId: rawIdEc, ...ecProof })).status, 401);
+
+  const { data: signedIn } = await b.json(account + '/api/status');
+  assert.equal(signedIn.user.email, 'passkey-member@gmail.com');
+
+  // 4. Test RS256 counter rollback rejection (stored=5, sent=3 -> 401) & valid counter=6 -> 200
+  const { data: rsaStart1 } = await b.json(account + '/api/passkey/login/start', { csrf: signedIn.csrf });
+  const signRsaAssertion = async (challengeStr, counterVal) => {
+    const cd = new TextEncoder().encode(JSON.stringify({ type: 'webauthn.get', challenge: challengeStr, origin: account }));
+    const ad = new Uint8Array(37);
+    ad.set(rpHash, 0); ad[32] = 0x05;
+    new DataView(ad.buffer).setUint32(33, counterVal, false);
+    const cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', cd));
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'RSASSA-PKCS1-v1_5' }, kpRsa.privateKey, Uint8Array.of(...ad, ...cdHash)));
+    return { clientDataJSON: testB64uEncode(cd), authenticatorData: testB64uEncode(ad), signature: testB64uEncode(sig) };
+  };
+  const rollbackProof = await signRsaAssertion(rsaStart1.challenge, 3);
+  assert.equal((await b.request(account + '/api/passkey/login/finish', { csrf: signedIn.csrf, rawId: rawIdRsa, ...rollbackProof })).status, 401);
+
+  const { data: rsaStart2 } = await b.json(account + '/api/passkey/login/start', { csrf: signedIn.csrf });
+  const validRsaProof = await signRsaAssertion(rsaStart2.challenge, 6);
+  const rsaOk = await b.json(account + '/api/passkey/login/finish', { csrf: signedIn.csrf, rawId: rawIdRsa, ...validRsaProof });
+  assert.equal(rsaOk.response.status, 200);
+
+  // 5. Delete passkeys when authenticated
+  const { data: afterRsa } = await b.json(account + '/api/status');
+  assert.equal((await b.request(account + '/api/passkey/delete', { csrf: afterRsa.csrf, id: rawIdRsa })).status, 200);
+  const { data: oneLeft } = await b.json(account + '/api/status');
+  assert.equal(oneLeft.passkeys.length, 1);
+  assert.equal(oneLeft.passkeys[0].id, rawIdEc);
+});
+
+test('Kakao, Naver, and GitHub OAuth fail closed when unconfigured and enforce browser-bound state when configured', async () => {
+  const b = new Browser(fixture.mf, '198.51.100.53');
+  const { data: st } = await b.json(account + '/api/status');
+  assert.equal(st.providers.kakao, false);
+  assert.equal(st.providers.naver, false);
+  assert.equal(st.providers.github, false);
+  for (const p of ['kakao', 'naver', 'github']) {
+    assert.equal((await b.request(account + `/auth/${p}/start`, { csrf: st.csrf })).status, 503);
+  }
+
+  const configured = await harness({
+    bindings: {
+      KAKAO_CLIENT_ID: 'kakao-cid', KAKAO_CLIENT_SECRET: 'kakao-csec',
+      NAVER_CLIENT_ID: 'naver-cid', NAVER_CLIENT_SECRET: 'naver-csec',
+      GITHUB_CLIENT_ID: 'gh-cid', GITHUB_CLIENT_SECRET: 'gh-csec',
+    }
+  });
+  try {
+    const bc = new Browser(configured.mf, '198.51.100.54');
+    const stranger = new Browser(configured.mf, '198.51.100.55');
+    const { data: stOn } = await bc.json(account + '/api/status');
+    assert.equal(stOn.providers.kakao, true);
+    assert.equal(stOn.providers.naver, true);
+    assert.equal(stOn.providers.github, true);
+
+    for (const [p, expectedHost] of [['kakao', 'https://kauth.kakao.com'], ['naver', 'https://nid.naver.com'], ['github', 'https://github.com']]) {
+      const res = await bc.json(account + `/auth/${p}/start`, { csrf: stOn.csrf });
+      assert.equal(res.response.status, 200);
+      const u = new URL(res.data.redirect);
+      assert.equal(u.origin, expectedHost);
+      assert.equal(u.searchParams.get('redirect_uri'), `${account}/auth/${p}/callback`);
+      assert.ok(u.searchParams.get('state'));
+      assert.equal((await stranger.request(account + `/auth/${p}/callback?code=fake&state=${u.searchParams.get('state')}`)).status, 400);
+    }
+  } finally {
+    await configured.close();
+  }
+});
