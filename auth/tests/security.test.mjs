@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPair, SignJWT } from 'jose';
 import { harness, Browser, account, service, emailLogin } from './harness.mjs';
 import { verifyGoogle } from '../src/google.js';
+import { exchangeOAuthIdentity } from '../src/oauth.js';
 import { email } from '../src/security.js';
 import { registered, linkedPage, returnPath, safeReturnUrl, GAMES } from '../src/services.js';
 
@@ -429,13 +430,11 @@ test('WebAuthn passkeys register and authenticate with ES256 & RS256, enforcing 
   assert.equal(oneLeft.passkeys[0].id, rawIdEc);
 });
 
-test('Kakao, Naver, and GitHub OAuth fail closed when unconfigured and enforce browser-bound state when configured', async () => {
+test('Kakao, Naver, Discord, LINE, and GitHub OAuth fail closed when unconfigured and enforce browser-bound state when configured', async () => {
   const b = new Browser(fixture.mf, '198.51.100.53');
   const { data: st } = await b.json(account + '/api/status');
-  assert.equal(st.providers.kakao, false);
-  assert.equal(st.providers.naver, false);
-  assert.equal(st.providers.github, false);
-  for (const p of ['kakao', 'naver', 'github']) {
+  for (const p of ['kakao', 'naver', 'discord', 'line', 'github']) {
+    assert.equal(st.providers[p], false);
     assert.equal((await b.request(account + `/auth/${p}/start`, { csrf: st.csrf })).status, 503);
   }
 
@@ -443,6 +442,8 @@ test('Kakao, Naver, and GitHub OAuth fail closed when unconfigured and enforce b
     bindings: {
       KAKAO_CLIENT_ID: 'kakao-cid', KAKAO_CLIENT_SECRET: 'kakao-csec',
       NAVER_CLIENT_ID: 'naver-cid', NAVER_CLIENT_SECRET: 'naver-csec',
+      DISCORD_CLIENT_ID: 'discord-cid', DISCORD_CLIENT_SECRET: 'discord-csec',
+      LINE_CLIENT_ID: 'line-cid', LINE_CLIENT_SECRET: 'line-csec',
       GITHUB_CLIENT_ID: 'gh-cid', GITHUB_CLIENT_SECRET: 'gh-csec',
     }
   });
@@ -450,20 +451,61 @@ test('Kakao, Naver, and GitHub OAuth fail closed when unconfigured and enforce b
     const bc = new Browser(configured.mf, '198.51.100.54');
     const stranger = new Browser(configured.mf, '198.51.100.55');
     const { data: stOn } = await bc.json(account + '/api/status');
-    assert.equal(stOn.providers.kakao, true);
-    assert.equal(stOn.providers.naver, true);
-    assert.equal(stOn.providers.github, true);
+    for (const p of ['kakao', 'naver', 'discord', 'line', 'github']) assert.equal(stOn.providers[p], true);
 
-    for (const [p, expectedHost] of [['kakao', 'https://kauth.kakao.com'], ['naver', 'https://nid.naver.com'], ['github', 'https://github.com']]) {
+    const expected = [
+      ['kakao', 'https://kauth.kakao.com', null],
+      ['naver', 'https://nid.naver.com', null],
+      ['discord', 'https://discord.com', 'identify email'],
+      ['line', 'https://access.line.me', 'profile openid email'],
+      ['github', 'https://github.com', 'read:user user:email'],
+    ];
+    for (const [p, expectedHost, expectedScope] of expected) {
       const res = await bc.json(account + `/auth/${p}/start`, { csrf: stOn.csrf });
       assert.equal(res.response.status, 200);
       const u = new URL(res.data.redirect);
       assert.equal(u.origin, expectedHost);
       assert.equal(u.searchParams.get('redirect_uri'), `${account}/auth/${p}/callback`);
       assert.ok(u.searchParams.get('state'));
+      if (expectedScope) assert.equal(u.searchParams.get('scope'), expectedScope);
+      if (p === 'line') assert.ok(u.searchParams.get('nonce'));
       assert.equal((await stranger.request(account + `/auth/${p}/callback?code=fake&state=${u.searchParams.get('state')}`)).status, 400);
     }
   } finally {
     await configured.close();
   }
+});
+
+test('Discord and LINE token/profile verification enforce email verification and nonce matching', async () => {
+  const env = {
+    DISCORD_CLIENT_ID: 'd-id', DISCORD_CLIENT_SECRET: 'd-sec',
+    LINE_CLIENT_ID: 'l-id', LINE_CLIENT_SECRET: 'l-sec',
+  };
+  const discordOkFetch = async url => {
+    if (String(url).includes('/oauth2/token')) return Response.json({ access_token: 'd-tok' });
+    return Response.json({ id: '12345678', username: 'globalgamer', global_name: 'Global Gamer', email: 'Player@gmail.com', verified: true });
+  };
+  const dId = await exchangeOAuthIdentity(env, 'discord', 'code1', 'st1', '', discordOkFetch);
+  assert.deepEqual(dId, { provider: 'discord', subject: '12345678', email: 'player@gmail.com', name: 'Global Gamer', authoritative: false });
+
+  const discordUnverified = async url => {
+    if (String(url).includes('/oauth2/token')) return Response.json({ access_token: 'd-tok' });
+    return Response.json({ id: '12345678', username: 'globalgamer', email: 'player@gmail.com', verified: false });
+  };
+  await assert.rejects(() => exchangeOAuthIdentity(env, 'discord', 'code1', 'st1', '', discordUnverified), e => e.message === 'oauth_email_required');
+
+  const lineOkFetch = async url => {
+    if (String(url).includes('/token')) return Response.json({ access_token: 'l-acc', id_token: 'l-id-tok' });
+    return Response.json({ iss: 'https://access.line.me', aud: 'l-id', nonce: 'expected-nonce', sub: 'Uabc123', name: 'Taro', email: 'taro@yahoo.co.jp' });
+  };
+  const lId = await exchangeOAuthIdentity(env, 'line', 'code2', 'st2', 'expected-nonce', lineOkFetch);
+  assert.deepEqual(lId, { provider: 'line', subject: 'Uabc123', email: 'taro@yahoo.co.jp', name: 'Taro', authoritative: false });
+
+  await assert.rejects(() => exchangeOAuthIdentity(env, 'line', 'code2', 'st2', 'wrong-nonce', lineOkFetch), e => e.message === 'line_invalid');
+
+  const lineNoEmailFetch = async url => {
+    if (String(url).includes('/token')) return Response.json({ access_token: 'l-acc', id_token: 'l-id-tok' });
+    return Response.json({ iss: 'https://access.line.me', aud: 'l-id', nonce: 'expected-nonce', sub: 'Uabc123', name: 'Taro' });
+  };
+  await assert.rejects(() => exchangeOAuthIdentity(env, 'line', 'code2', 'st2', 'expected-nonce', lineNoEmailFetch), e => e.message === 'oauth_email_required');
 });

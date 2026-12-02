@@ -70,7 +70,7 @@ export async function harness(options = {}) {
     }
   });
   const db = await mf.getD1Database('DB');
-  for (const mig of ['migrations/0001_account.sql', 'migrations/0002_billing_foundation.sql', 'migrations/0003_passkeys_and_oauth.sql']) {
+  for (const mig of ['migrations/0001_account.sql', 'migrations/0002_billing_foundation.sql', 'migrations/0003_passkeys_and_oauth.sql', 'migrations/0004_discord_line_oauth.sql']) {
     const sql = await fs.readFile(path.join(root, mig), 'utf8');
     for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(statement).run();
   }

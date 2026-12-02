@@ -64,6 +64,10 @@ h2 { margin: 0; font-size: 26px; line-height: 1.3; font-weight: 600; letter-spac
 .oauth-button--kakao:not(:disabled):hover { background: #ffeb3b; }
 .oauth-button--naver { background: #03c75a; color: #ffffff; border: 1px solid #03c75a; }
 .oauth-button--naver:not(:disabled):hover { background: #04d662; }
+.oauth-button--discord { background: #5865f2; color: #ffffff; border: 1px solid #5865f2; }
+.oauth-button--discord:not(:disabled):hover { background: #4752c4; }
+.oauth-button--line { background: #06c755; color: #ffffff; border: 1px solid #06c755; }
+.oauth-button--line:not(:disabled):hover { background: #05b34c; }
 .oauth-button--github { background: #24292f; color: #ffffff; border: 1px solid #3c434a; }
 .oauth-button--github:not(:disabled):hover { background: #2f363d; }
 .oauth-button--passkey { background: #d0a05b10; color: #ead0a1; border: 1px solid #d0a05b52; min-height: 46px; }

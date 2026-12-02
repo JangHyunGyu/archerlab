@@ -66,7 +66,7 @@
       signOut: '모든 서비스에서 로그아웃',
       signOutConfirm: '한 번 더 누르면 모든 서비스에서 로그아웃돼요',
       latestOrder: '최근 결제', terms: '유료·환불', privacy: '개인정보', close: '닫기',
-      providers: { google: 'Google', email: '이메일', kakao: '카카오', naver: '네이버', github: 'GitHub', passkey: '패스키' }
+      providers: { google: 'Google', email: '이메일', kakao: '카카오', naver: '네이버', discord: 'Discord', line: 'LINE', github: 'GitHub', passkey: '패스키' }
     } : {
       signedIn: 'Signed in · ArcherLab',
       edit: 'Edit', save: 'Save', cancel: 'Cancel',
@@ -78,7 +78,7 @@
       signOut: 'Sign out everywhere',
       signOutConfirm: 'Tap again to confirm sign-out everywhere',
       latestOrder: 'Latest order', terms: 'Paid & refunds', privacy: 'Privacy', close: 'Close',
-      providers: { google: 'Google', email: 'Email', kakao: 'Kakao', naver: 'Naver', github: 'GitHub', passkey: 'Passkey' }
+      providers: { google: 'Google', email: 'Email', kakao: 'Kakao', naver: 'Naver', discord: 'Discord', line: 'LINE', github: 'GitHub', passkey: 'Passkey' }
     };
 
     const POPOVER_CSS = `

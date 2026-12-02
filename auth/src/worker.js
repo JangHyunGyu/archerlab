@@ -20,6 +20,10 @@ import { getPaymentAdapter } from './payment-adapter.js';
  *   NAVER_CLIENT_SECRET?: string,
  *   GITHUB_CLIENT_ID?: string,
  *   GITHUB_CLIENT_SECRET?: string,
+ *   DISCORD_CLIENT_ID?: string,
+ *   DISCORD_CLIENT_SECRET?: string,
+ *   LINE_CLIENT_ID?: string,
+ *   LINE_CLIENT_SECRET?: string,
  *   BILLING_CHECKOUT_ENABLED?: string,
  *   BILLING_PROVIDER?: string,
  *   BILLING_TERMS_VERSION?: string,
@@ -188,7 +192,7 @@ class Account {
     if (!user) throw new HttpError(503, 'temporarily_unavailable');
     return String(user.id);
   }
-  /** @param {string} userId @param {'email'|'google'|'kakao'|'naver'|'github'} provider @param {string} subject */
+  /** @param {string} userId @param {'email'|'google'|'kakao'|'naver'|'github'|'discord'|'line'} provider @param {string} subject */
   async identity(userId, provider, subject) {
     await this.db.prepare('INSERT OR IGNORE INTO identities(provider,subject,user_id) VALUES(?,?,?)').bind(provider, subject, userId).run();
     const row = await this.db.prepare('SELECT user_id FROM identities WHERE provider=? AND subject=?').bind(provider, subject).first();
@@ -250,6 +254,8 @@ class Account {
         kakao: oauthEnabled(this.env, 'kakao'),
         naver: oauthEnabled(this.env, 'naver'),
         github: oauthEnabled(this.env, 'github'),
+        discord: oauthEnabled(this.env, 'discord'),
+        line: oauthEnabled(this.env, 'line'),
         passkey: true,
         email: this.env.EMAIL_ENABLED === 'true',
       },
@@ -311,7 +317,7 @@ class Account {
     const pending = /** @type {GooglePending|null} */ (await this.db.prepare('DELETE FROM pending_google WHERE browser_hash=? AND email=? AND expires_at>? RETURNING *')
       .bind(browserHash, address, now()).first());
     if (pending) {
-      const pendingProvider = /** @type {'google'|'kakao'|'naver'|'github'} */ (pending.provider || 'google');
+      const pendingProvider = /** @type {'google'|'kakao'|'naver'|'github'|'discord'|'line'} */ (pending.provider || 'google');
       await this.identity(userId, pendingProvider, pending.subject);
     }
     const hash = await this.centralSession(userId);
@@ -375,19 +381,19 @@ class Account {
     }
     return redirect(await this.finish(await this.centralSession(userId), flow.sso_request, flow.return_url || null));
   }
-  /** @param {'kakao'|'naver'|'github'} provider */
+  /** @param {'kakao'|'naver'|'github'|'discord'|'line'} provider */
   async oauthStart(provider) {
     const body = await this.body(); await this.ipLimit();
     const requestToken = body.request ? string(body.request, 43) : null;
     if (requestToken && !await this.ssoRequest(requestToken)) throw new HttpError(400, 'request_expired');
     const cleanReturn = !requestToken && body.returnUrl ? safeReturnUrl(body.returnUrl) : null;
     const state = random(); const verifier = random(); const nonce = random();
-    const redirectUrl = buildOAuthAuthorizeUrl(this.env, provider, state);
+    const redirectUrl = buildOAuthAuthorizeUrl(this.env, provider, state, nonce);
     await this.db.prepare('INSERT INTO oauth_flows(hash,browser_hash,nonce,verifier,sso_request,return_url,provider,expires_at) VALUES(?,?,?,?,?,?,?,?)')
       .bind(await digest(state), await digest(this.browser), nonce, verifier, requestToken, cleanReturn, provider, now() + 600).run();
     return json({ redirect: redirectUrl });
   }
-  /** @param {'kakao'|'naver'|'github'} provider */
+  /** @param {'kakao'|'naver'|'github'|'discord'|'line'} provider */
   async oauthCallback(provider) {
     const state = this.url.searchParams.get('state') || '';
     const flow = /** @type {OAuthFlow|null} */ (await this.db.prepare("DELETE FROM oauth_flows WHERE hash=? AND browser_hash=? AND COALESCE(provider,'google')=? AND expires_at>? RETURNING *")
@@ -398,7 +404,7 @@ class Account {
     if (!code || code.length > 4096) throw new HttpError(400, `${provider}_invalid`);
     let identity;
     try {
-      identity = await exchangeOAuthIdentity(this.env, provider, code, state);
+      identity = await exchangeOAuthIdentity(this.env, provider, code, state, flow.nonce);
     } catch (err) {
       if (err instanceof HttpError && err.message === 'oauth_email_required') {
         const target = new URL('/', ACCOUNT);
@@ -592,6 +598,10 @@ class Account {
     if (this.request.method === 'GET' && central && path === '/auth/naver/callback') return this.oauthCallback('naver');
     if (this.request.method === 'POST' && central && path === '/auth/github/start') return this.oauthStart('github');
     if (this.request.method === 'GET' && central && path === '/auth/github/callback') return this.oauthCallback('github');
+    if (this.request.method === 'POST' && central && path === '/auth/discord/start') return this.oauthStart('discord');
+    if (this.request.method === 'GET' && central && path === '/auth/discord/callback') return this.oauthCallback('discord');
+    if (this.request.method === 'POST' && central && path === '/auth/line/start') return this.oauthStart('line');
+    if (this.request.method === 'GET' && central && path === '/auth/line/callback') return this.oauthCallback('line');
     if (this.request.method === 'POST' && central && path === '/api/profile') return this.updateProfile();
     if (this.request.method === 'POST' && central && path === '/api/passkey/register/start') return this.passkeyRegisterStart();
     if (this.request.method === 'POST' && central && path === '/api/passkey/register/finish') return this.passkeyRegisterFinish();

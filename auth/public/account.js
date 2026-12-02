@@ -3,7 +3,7 @@
   const copy = {
     ko: {
       login: '로그인', description: '구글 계정, 패스키 또는 이메일로 시작하세요.',
-      google: 'Google로 계속하기', kakao: '카카오로 계속하기', naver: '네이버로 계속하기', github: 'GitHub로 계속하기',
+      google: 'Google로 계속하기', kakao: '카카오로 계속하기', naver: '네이버로 계속하기', discord: 'Discord로 계속하기', line: 'LINE으로 계속하기', github: 'GitHub로 계속하기',
       passkeyLogin: '패스키로 로그인 (지문·Face ID)', or: '또는 이메일로', email: '이메일',
       send: '인증번호 받기', passwordless: '비밀번호 없이, 이메일로 받은 번호를 입력하면 돼요.',
       code: '인증번호', verify: '로그인하기', changeEmail: '다른 이메일 사용', resend: '다시 받기',
@@ -21,6 +21,8 @@
       kakao_unavailable: '카카오 로그인이 아직 설정되지 않았어요.', kakao_invalid: '카카오 로그인 확인에 실패했어요.', kakao_cancelled: '카카오 로그인을 취소했어요.',
       naver_unavailable: '네이버 로그인이 아직 설정되지 않았어요.', naver_invalid: '네이버 로그인 확인에 실패했어요.', naver_cancelled: '네이버 로그인을 취소했어요.',
       github_unavailable: 'GitHub 로그인이 아직 설정되지 않았어요.', github_invalid: 'GitHub 로그인 확인에 실패했어요.', github_cancelled: 'GitHub 로그인을 취소했어요.',
+      discord_unavailable: 'Discord 로그인이 아직 설정되지 않았어요.', discord_invalid: 'Discord 로그인 확인에 실패했어요.', discord_cancelled: 'Discord 로그인을 취소했어요.',
+      line_unavailable: 'LINE 로그인이 아직 설정되지 않았어요.', line_invalid: 'LINE 로그인 확인에 실패했어요.', line_cancelled: 'LINE 로그인을 취소했어요.',
       oauth_email_required: '해당 소셜 계정에서 확인된 이메일 주소를 받아오지 못했어요. 이메일 제공 동의 또는 이메일 로그인을 이용해 주세요.',
       passkey_invalid: '패스키 인증을 확인하지 못했어요. 다시 시도해 주세요.',
       passkey_unsupported: '이 기기나 브라우저에서는 지원되지 않는 패스키 형식이에요.',
@@ -38,11 +40,11 @@
       passkeyDesc: '이 기기에 패스키를 등록해 두면 다음부터 원터치로 바로 로그인할 수 있어요.',
       passkeyAdd: '이 기기에 패스키 등록', passkeyAdded: '이 기기에 패스키를 등록했어요.', passkeyDeleted: '패스키를 삭제했어요.',
       passkeyDelete: '삭제', passkeyDefaultName: '이 기기의 패스키',
-      providerNames: { google: 'Google', email: '이메일', kakao: '카카오', naver: '네이버', github: 'GitHub', passkey: '패스키' }
+      providerNames: { google: 'Google', email: '이메일', kakao: '카카오', naver: '네이버', discord: 'Discord', line: 'LINE', github: 'GitHub', passkey: '패스키' }
     },
     en: {
       login: 'Sign in', description: 'Start with Google, a passkey, or your email address.',
-      google: 'Continue with Google', kakao: 'Continue with Kakao', naver: 'Continue with Naver', github: 'Continue with GitHub',
+      google: 'Continue with Google', kakao: 'Continue with Kakao', naver: 'Continue with Naver', discord: 'Continue with Discord', line: 'Continue with LINE', github: 'Continue with GitHub',
       passkeyLogin: 'Sign in with a passkey', or: 'or use your email', email: 'Email',
       send: 'Send a login code', passwordless: 'No password needed. Enter the code sent to your email.',
       code: 'Login code', verify: 'Sign in', changeEmail: 'Use another email', resend: 'Send again',
@@ -60,6 +62,8 @@
       kakao_unavailable: 'Kakao sign-in is not enabled yet.', kakao_invalid: 'Kakao sign-in could not be verified.', kakao_cancelled: 'Kakao sign-in was cancelled.',
       naver_unavailable: 'Naver sign-in is not enabled yet.', naver_invalid: 'Naver sign-in could not be verified.', naver_cancelled: 'Naver sign-in was cancelled.',
       github_unavailable: 'GitHub sign-in is not enabled yet.', github_invalid: 'GitHub sign-in could not be verified.', github_cancelled: 'GitHub sign-in was cancelled.',
+      discord_unavailable: 'Discord sign-in is not enabled yet.', discord_invalid: 'Discord sign-in could not be verified.', discord_cancelled: 'Discord sign-in was cancelled.',
+      line_unavailable: 'LINE sign-in is not enabled yet.', line_invalid: 'LINE sign-in could not be verified.', line_cancelled: 'LINE sign-in was cancelled.',
       oauth_email_required: 'We could not retrieve a verified email address from that provider. Please use another method or email sign-in.',
       passkey_invalid: 'We could not verify that passkey. Please try again.',
       passkey_unsupported: 'This passkey type is not supported on this device.',
@@ -77,7 +81,7 @@
       passkeyDesc: 'Save a passkey on this device for instant one-tap sign-in next time.',
       passkeyAdd: 'Add passkey on this device', passkeyAdded: 'Passkey saved on this device.', passkeyDeleted: 'Passkey removed.',
       passkeyDelete: 'Remove', passkeyDefaultName: 'Device passkey',
-      providerNames: { google: 'Google', email: 'Email', kakao: 'Kakao', naver: 'Naver', github: 'GitHub', passkey: 'Passkey' }
+      providerNames: { google: 'Google', email: 'Email', kakao: 'Kakao', naver: 'Naver', discord: 'Discord', line: 'LINE', github: 'GitHub', passkey: 'Passkey' }
     }
   };
   const $ = id => document.getElementById(id);
@@ -217,6 +221,17 @@
       ordersEl.hidden = true;
     }
   }
+  function updateProviderButtons() {
+    if (!state || !state.providers) return;
+    for (const p of ['kakao', 'naver']) {
+      const btn = $(p);
+      if (btn) btn.hidden = !(state.providers[p] && language === 'ko');
+    }
+    for (const p of ['discord', 'line', 'github']) {
+      const btn = $(p);
+      if (btn) btn.hidden = !state.providers[p];
+    }
+  }
   function translate() {
     document.documentElement.lang = language;
     for (const element of document.querySelectorAll('[data-i18n]')) {
@@ -229,6 +244,7 @@
       document.querySelector('.form-description').textContent = accountCopy[language].description;
       if (!state.target) $('continue').querySelector('[data-i18n]').textContent = accountCopy[language].home;
     }
+    updateProviderButtons();
     renderLinkedProviders();
     renderPasskeys();
     renderBilling();
@@ -255,7 +271,7 @@
   function go(url) {
     const target = new URL(url);
     const targetOrigin = state && state.target ? state.target.origin : '';
-    const allowedOAuth = ['https://accounts.google.com', 'https://kauth.kakao.com', 'https://nid.naver.com', 'https://github.com'];
+    const allowedOAuth = ['https://accounts.google.com', 'https://kauth.kakao.com', 'https://nid.naver.com', 'https://discord.com', 'https://access.line.me', 'https://github.com'];
     const approved = target.origin === 'https://account.archerlab.dev' || allowedOAuth.includes(target.origin) ||
       targetOrigin === target.origin;
     if (!approved) throw new Error('generic');
@@ -277,10 +293,7 @@
     const qs = q.toString();
     state = await api('/api/status' + (qs ? '?' + qs : ''));
     $('google').disabled = !state.providers.google;
-    for (const p of ['kakao', 'naver', 'github']) {
-      const btn = $(p);
-      if (btn) btn.hidden = !state.providers[p];
-    }
+    updateProviderButtons();
     const pkBtn = $('passkey-login');
     if (pkBtn) pkBtn.hidden = !(state.providers.passkey && typeof window.PublicKeyCredential === 'function');
     $('send').disabled = !state.providers.email;
@@ -374,7 +387,7 @@
   $('change-email').addEventListener('click', () => { $('email-form').hidden = false; $('code-form').hidden = true; challenge = null; notice(''); $('email').focus(); });
   $('code-form').addEventListener('submit', event => { event.preventDefault(); void action(async () => go((await api('/api/email/verify', { code: $('code').value, challenge })).redirect)); });
   $('google').addEventListener('click', () => void action(async () => go((await api('/auth/google/start', { request: params.get('request'), returnUrl: params.get('return') })).redirect)));
-  for (const p of ['kakao', 'naver', 'github']) {
+  for (const p of ['kakao', 'naver', 'discord', 'line', 'github']) {
     const btn = $(p);
     if (btn) btn.addEventListener('click', () => void action(async () => go((await api(`/auth/${p}/start`, { request: params.get('request'), returnUrl: params.get('return') })).redirect)));
   }
