@@ -6,24 +6,61 @@ import path from 'node:path';
 export const root = path.resolve(import.meta.dirname, '..');
 export async function harness(options = {}) {
   const mail = []; const upstream = [];
+  const mockCredits = options.credits || new Map();
   const compiled = await build({
-    stdin: { contents: `import worker from './src/worker.js'; export default {
+    stdin: { contents: `import worker, { AccountService } from './src/worker.js'; export { AccountService }; export default {
       fetch(request, env) { return worker.fetch(request, { ...env, EMAIL: { async send(message) {
         const response = await env.TEST_MAIL.fetch('https://mail.test', {method:'POST',body:JSON.stringify(message)});
         if (!response.ok) throw new Error('mail failed'); return { messageId:'local' };
-      } } }); }, scheduled(controller, env) { return worker.scheduled(controller, env); }
+      } }, CREDITS: {
+        async getWalletSummary(userId) {
+          const response = await env.TEST_CREDITS.fetch('https://credits.test/summary', { method: 'POST', body: JSON.stringify({ userId }) });
+          return response.json();
+        },
+        async grantPaidCredits(userId, orderId, amount, provider) {
+          const response = await env.TEST_CREDITS.fetch('https://credits.test/grant', { method: 'POST', body: JSON.stringify({ userId, orderId, amount, provider }) });
+          return response.json();
+        },
+        async revokePaidCredits(userId, orderId, amount, reason) {
+          const response = await env.TEST_CREDITS.fetch('https://credits.test/revoke', { method: 'POST', body: JSON.stringify({ userId, orderId, amount, reason }) });
+          return response.json();
+        }
+      } }); }, scheduled(controller, env) { return worker.scheduled(controller, env); }
     };`, resolveDir: root, sourcefile: 'test-entry.mjs' },
-    bundle: true, format: 'esm', platform: 'browser', write: false
+    bundle: true, format: 'esm', platform: 'browser', external: ['cloudflare:workers'], write: false
   });
   const mf = new Miniflare({
     modules: true, script: compiled.outputFiles[0].text, compatibilityDate: '2026-07-30', compatibilityFlags: ['nodejs_compat'],
     d1Databases: { DB: 'account-test' },
-    bindings: { SESSION_SECRET: 'test-only-secret-with-over-32-characters', EMAIL_ENABLED: 'true', EMAIL_FROM: 'login@archerlab.dev', GOOGLE_CLIENT_ID: 'google-test', GOOGLE_CLIENT_SECRET: 'test-only', ...options.bindings },
+    bindings: { SESSION_SECRET: 'test-only-secret-with-over-32-characters', EMAIL_ENABLED: 'true', EMAIL_FROM: 'login@archerlab.dev', GOOGLE_CLIENT_ID: 'google-test', GOOGLE_CLIENT_SECRET: 'test-only', BILLING_CHECKOUT_ENABLED: 'false', BILLING_PROVIDER: 'none', BILLING_TERMS_VERSION: '2026-12-02', ...options.bindings },
     serviceBindings: {
       TEST_MAIL: async request => { mail.push(await request.json()); return new Response('', { status: options.mailFails ? 503 : 200 }); },
+      TEST_CREDITS: async request => {
+        const pathName = new URL(request.url).pathname;
+        const body = await request.json();
+        const uid = String(body.userId || '');
+        const entry = mockCredits.get(uid) || { exists: false, balance: 0, orders: new Set(), spent: 0 };
+        if (pathName === '/summary') {
+          return Response.json(entry.exists ? { exists: true, owner: 'al:' + uid, balance: entry.balance, currency: 'KRW' } : { exists: false, owner: 'al:' + uid, balance: 0, initialBonusAvailable: 1000, currency: 'KRW' });
+        }
+        if (pathName === '/grant') {
+          if (!entry.exists) { entry.exists = true; entry.balance = 1000; }
+          if (!entry.orders.has(body.orderId)) { entry.orders.add(body.orderId); entry.balance += Number(body.amount || 0); }
+          mockCredits.set(uid, entry);
+          return Response.json({ granted: true, eventKey: 'purchase:' + body.orderId, wallet: { balance: entry.balance } });
+        }
+        if (pathName === '/revoke') {
+          const amt = Number(body.amount || 0);
+          if (entry.balance < amt) return Response.json({ revoked: false, reason: 'ALREADY_SPENT', currentBalance: entry.balance });
+          entry.balance -= amt;
+          mockCredits.set(uid, entry);
+          return Response.json({ revoked: true, eventKey: 'purchase_refund:' + body.orderId, wallet: { balance: entry.balance } });
+        }
+        return new Response('Not found', { status: 404 });
+      },
       ASSETS: async request => {
         const file = path.basename(new URL(request.url).pathname);
-        try { return new Response(await fs.readFile(path.join(root, 'public', file)), { headers: { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.css') ? 'text/css' : 'application/javascript' } }); }
+        try { return new Response(await fs.readFile(path.join(root, 'public', file)), { headers: { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8' } }); }
         catch { return new Response('missing', { status: 404 }); }
       }
     },
@@ -33,9 +70,11 @@ export async function harness(options = {}) {
     }
   });
   const db = await mf.getD1Database('DB');
-  const sql = await fs.readFile(path.join(root, 'migrations/0001_account.sql'), 'utf8');
-  for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(statement).run();
-  return { mf, db, mail, upstream, close: () => mf.dispose() };
+  for (const mig of ['migrations/0001_account.sql', 'migrations/0002_billing_foundation.sql']) {
+    const sql = await fs.readFile(path.join(root, mig), 'utf8');
+    for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(statement).run();
+  }
+  return { mf, db, mail, upstream, mockCredits, close: () => mf.dispose() };
 }
 
 export class Browser {

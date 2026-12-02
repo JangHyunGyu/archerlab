@@ -1,17 +1,59 @@
-import { ACCOUNT, SESSIONS, SERVICES, registered, linkedPage, returnPath } from './services.js';
+import { WorkerEntrypoint } from 'cloudflare:workers';
+import { ACCOUNT, SESSIONS, SERVICES, registered, linkedPage, returnPath, safeReturnUrl, serviceKeyForHost } from './services.js';
 import { HttpError, random, digest, sign, verify, cookie, setCookie, jsonBody, string, email, canonicalEmailKey, ipSubnet, oneTimeCode, json, redirect, boundedText } from './security.js';
 import { verifyGoogle } from './google.js';
+import { issueServiceToken, verifyServiceToken as verifyIssuedServiceToken } from './tokens.js';
+import { listCatalog, getUserEntitlements, hasEntitlement, getBillingSummary, createOrder, fulfillPaidOrder, recordWebhookEvent, BILLING_TERMS_VERSION } from './billing.js';
+import { getPaymentAdapter } from './payment-adapter.js';
 
-/** @typedef {Omit<Env, 'EMAIL_ENABLED'> & { EMAIL_ENABLED: string, SESSION_SECRET?: string, GOOGLE_CLIENT_ID?: string, GOOGLE_CLIENT_SECRET?: string }} AuthEnv */
+/**
+ * @typedef {Omit<Env, 'EMAIL_ENABLED' | 'BILLING_CHECKOUT_ENABLED' | 'BILLING_PROVIDER' | 'BILLING_TERMS_VERSION' | 'CREDITS'> & {
+ *   EMAIL_ENABLED: string,
+ *   SESSION_SECRET?: string,
+ *   GOOGLE_CLIENT_ID?: string,
+ *   GOOGLE_CLIENT_SECRET?: string,
+ *   BILLING_CHECKOUT_ENABLED?: string,
+ *   BILLING_PROVIDER?: string,
+ *   BILLING_TERMS_VERSION?: string,
+ *   CREDITS?: {
+ *     getWalletSummary: (userId: string) => Promise<Record<string, unknown>>,
+ *     grantPaidCredits: (userId: string, orderId: string, amount: number, provider?: string) => Promise<Record<string, unknown>>,
+ *     revokePaidCredits: (userId: string, orderId: string, amount?: number|null, reason?: string) => Promise<Record<string, unknown>>
+ *   }
+ * }} AuthEnv
+ */
 /** @typedef {{hash:string, user_id:string, email:string, name:string, origin:string, parent_hash:string|null, expires_at:number}} Session */
 /** @typedef {{hash:string, browser_hash:string, origin:string, return_path:string, expires_at:number}} SsoRequest */
-/** @typedef {{hash:string, browser_hash:string, nonce:string, verifier:string, sso_request:string|null, expires_at:number}} OAuthFlow */
-/** @typedef {{subject:string, email:string, name:string, sso_request:string|null}} GooglePending */
+/** @typedef {{hash:string, browser_hash:string, nonce:string, verifier:string, sso_request:string|null, return_url?:string|null, expires_at:number}} OAuthFlow */
+/** @typedef {{subject:string, email:string, name:string, sso_request:string|null, return_url?:string|null}} GooglePending */
 const BROWSER = '__Host-al_browser';
 const CENTRAL = '__Host-al_account';
 const LOCAL = '__Host-al_service';
 const LIFETIME = 7 * 86400;
 const now = () => Math.floor(Date.now() / 1000);
+
+export class AccountService extends WorkerEntrypoint {
+  /** @param {string} token @param {string} [expectedService] */
+  async verifyServiceToken(token, expectedService = '') {
+    const secret = /** @type {AuthEnv} */ (/** @type {unknown} */ (this.env)).SESSION_SECRET || '';
+    if (secret.length < 32) return { valid: false, reason: 'setup_required' };
+    return verifyIssuedServiceToken(secret, this.env.DB.withSession('first-primary'), token, expectedService);
+  }
+  /** @param {string} userId @param {string} [serviceKey] */
+  async getEntitlements(userId, serviceKey = '') {
+    return getUserEntitlements(this.env.DB.withSession('first-primary'), userId, serviceKey, now());
+  }
+  /** @param {string} userId @param {string} serviceKey @param {string} featureKey */
+  async hasEntitlement(userId, serviceKey, featureKey) {
+    return hasEntitlement(this.env.DB.withSession('first-primary'), userId, serviceKey, featureKey, now());
+  }
+  /** @param {string} userId */
+  async getUser(userId) {
+    const row = await this.env.DB.withSession('first-primary')
+      .prepare('SELECT id, email, name, created_at FROM users WHERE id = ?').bind(userId).first();
+    return row ? { id: String(row.id), email: String(row.email), name: String(row.name), createdAt: Number(row.created_at) } : null;
+  }
+}
 
 class Account {
   /** @param {Request} request @param {AuthEnv} env @param {string} [delivery] */
@@ -144,22 +186,41 @@ class Account {
     const row = await this.db.prepare('SELECT user_id FROM identities WHERE provider=? AND subject=?').bind(provider, subject).first();
     if (row?.user_id !== userId) throw new HttpError(409, 'identity_conflict');
   }
-  /** @param {string} hash @param {string|null} requestToken */
-  async finish(hash, requestToken) {
-    if (!requestToken) return ACCOUNT + '/';
-    return (await this.ticket(requestToken, hash)).redirect;
+  /** @param {string} hash @param {string|null} requestToken @param {string|null} [returnUrl] */
+  async finish(hash, requestToken, returnUrl = null) {
+    if (requestToken) return (await this.ticket(requestToken, hash)).redirect;
+    const verifiedReturn = safeReturnUrl(returnUrl);
+    if (verifiedReturn) return verifiedReturn;
+    return ACCOUNT + '/';
   }
-  async status() {
+  /** @param {string|null} [bodyReturn] */
+  async status(bodyReturn = null) {
     const session = /** @type {Session|null} */ (await this.session());
     const pending = this.url.origin === ACCOUNT ? /** @type {GooglePending|null} */ (await this.db.prepare('SELECT email FROM pending_google WHERE browser_hash=? AND expires_at>?').bind(await digest(this.browser), now()).first()) : null;
     const requestToken = this.url.origin === ACCOUNT ? this.url.searchParams.get('request') : null;
     const target = requestToken ? /** @type {SsoRequest|null} */ (await this.ssoRequest(requestToken)) : null;
     if (requestToken && !target) throw new HttpError(400, 'request_expired');
+    const cleanReturn = !target && this.url.origin === ACCOUNT ? safeReturnUrl(bodyReturn || this.url.searchParams.get('return')) : null;
+    let targetInfo = null;
+    if (target) {
+      targetInfo = {
+        name: SERVICES[/** @type {keyof typeof SERVICES} */ (new URL(target.origin).hostname)],
+        origin: target.origin,
+        returnUrl: target.origin + target.return_path,
+      };
+    } else if (cleanReturn) {
+      const returnOrigin = new URL(cleanReturn);
+      targetInfo = {
+        name: SERVICES[/** @type {keyof typeof SERVICES} */ (returnOrigin.hostname)],
+        origin: returnOrigin.origin,
+        returnUrl: cleanReturn,
+      };
+    }
     return json({
       user: session ? { id: session.user_id, name: session.name, email: session.email } : null,
       csrf: await this.csrf(), pendingEmail: pending?.email || null,
       providers: { google: Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET), email: this.env.EMAIL_ENABLED === 'true' },
-      target: target ? { name: SERVICES[/** @type {keyof typeof SERVICES} */ (new URL(target.origin).hostname)], origin: target.origin, returnUrl: target.origin + target.return_path } : null
+      target: targetInfo,
     });
   }
   async emailStart() {
@@ -175,12 +236,13 @@ class Account {
     await this.limit('email-global', 200, 3600);
     const requestToken = body.request ? string(body.request, 43) : null;
     if (requestToken && !await this.ssoRequest(requestToken)) throw new HttpError(400, 'request_expired');
+    const cleanReturn = !requestToken && body.returnUrl ? safeReturnUrl(body.returnUrl) : null;
     const code = oneTimeCode(); const challenge = random(); const hash = await digest(challenge);
     const browserHash = await digest(this.browser);
     await this.db.batch([
       this.db.prepare('DELETE FROM email_challenges WHERE browser_hash=?').bind(browserHash),
-      this.db.prepare('INSERT INTO email_challenges(hash,browser_hash,email,signature,expires_at,sso_request) VALUES(?,?,?,?,?,?)')
-        .bind(hash, browserHash, address, await sign(this.secret, `otp:${hash}:${code}`), now() + 600, requestToken)
+      this.db.prepare('INSERT INTO email_challenges(hash,browser_hash,email,signature,expires_at,sso_request,return_url) VALUES(?,?,?,?,?,?,?)')
+        .bind(hash, browserHash, address, await sign(this.secret, `otp:${hash}:${code}`), now() + 600, requestToken, cleanReturn)
     ]);
     try {
       const korean = body.lang === 'ko';
@@ -217,16 +279,19 @@ class Account {
       .bind(browserHash, address, now()).first());
     if (pending) await this.identity(userId, 'google', pending.subject);
     const hash = await this.centralSession(userId);
-    return json({ redirect: await this.finish(hash, consumed.sso_request ? String(consumed.sso_request) : pending?.sso_request || null) });
+    const reqToken = consumed.sso_request ? String(consumed.sso_request) : pending?.sso_request || null;
+    const retUrl = consumed.return_url ? String(consumed.return_url) : pending?.return_url || null;
+    return json({ redirect: await this.finish(hash, reqToken, retUrl) });
   }
   async googleStart() {
     const body = await this.body(); await this.ipLimit();
     if (!this.env.GOOGLE_CLIENT_ID || !this.env.GOOGLE_CLIENT_SECRET) throw new HttpError(503, 'google_unavailable');
     const requestToken = body.request ? string(body.request, 43) : null;
     if (requestToken && !await this.ssoRequest(requestToken)) throw new HttpError(400, 'request_expired');
+    const cleanReturn = !requestToken && body.returnUrl ? safeReturnUrl(body.returnUrl) : null;
     const state = random(); const verifier = random(); const nonce = random();
-    await this.db.prepare('INSERT INTO oauth_flows(hash,browser_hash,nonce,verifier,sso_request,expires_at) VALUES(?,?,?,?,?,?)')
-      .bind(await digest(state), await digest(this.browser), nonce, verifier, requestToken, now() + 600).run();
+    await this.db.prepare('INSERT INTO oauth_flows(hash,browser_hash,nonce,verifier,sso_request,return_url,expires_at) VALUES(?,?,?,?,?,?,?)')
+      .bind(await digest(state), await digest(this.browser), nonce, verifier, requestToken, cleanReturn, now() + 600).run();
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     const challengeBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     const challenge = btoa(String.fromCharCode(...new Uint8Array(challengeBytes))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -261,16 +326,42 @@ class Account {
       const existing = await this.db.prepare('SELECT id FROM users WHERE email=?').bind(identity.email).first();
       if (existing || !identity.authoritative) {
         // Email ownership is proved again before joining an existing account or trusting a third-party email.
-        await this.db.prepare(`INSERT INTO pending_google(browser_hash,subject,email,name,sso_request,expires_at) VALUES(?,?,?,?,?,?)
-          ON CONFLICT(browser_hash) DO UPDATE SET subject=excluded.subject,email=excluded.email,name=excluded.name,sso_request=excluded.sso_request,expires_at=excluded.expires_at`)
-          .bind(await digest(this.browser), identity.subject, identity.email, identity.name, flow.sso_request, now() + 600).run();
-        const target = new URL('/', ACCOUNT); if (flow.sso_request) target.searchParams.set('request', flow.sso_request);
+        await this.db.prepare(`INSERT INTO pending_google(browser_hash,subject,email,name,sso_request,return_url,expires_at) VALUES(?,?,?,?,?,?,?)
+          ON CONFLICT(browser_hash) DO UPDATE SET subject=excluded.subject,email=excluded.email,name=excluded.name,sso_request=excluded.sso_request,return_url=excluded.return_url,expires_at=excluded.expires_at`)
+          .bind(await digest(this.browser), identity.subject, identity.email, identity.name, flow.sso_request, flow.return_url || null, now() + 600).run();
+        const target = new URL('/', ACCOUNT);
+        if (flow.sso_request) target.searchParams.set('request', flow.sso_request);
+        else if (flow.return_url) target.searchParams.set('return', flow.return_url);
         return redirect(target.href);
       }
       userId = await this.user(identity.email, identity.name);
       await this.identity(userId, 'google', identity.subject);
     }
-    return redirect(await this.finish(await this.centralSession(userId), flow.sso_request));
+    return redirect(await this.finish(await this.centralSession(userId), flow.sso_request, flow.return_url || null));
+  }
+  async serviceToken() {
+    await this.body();
+    const session = /** @type {Session|null} */ (await this.session());
+    if (!session || !session.parent_hash) throw new HttpError(401, 'login_required');
+    const serviceKey = serviceKeyForHost(this.url.hostname);
+    if (!serviceKey) throw new HttpError(403, 'origin_denied');
+    const entitlements = await getUserEntitlements(this.db, session.user_id, serviceKey, now());
+    const issued = await issueServiceToken(this.secret, {
+      user: { id: session.user_id, name: session.name },
+      serviceKey,
+      sessionHash: session.parent_hash,
+      entitlements,
+    });
+    return json({
+      ...issued,
+      user: { id: session.user_id, name: session.name },
+      service: serviceKey,
+      entitlements: entitlements.map(item => ({
+        serviceKey: item.service_key,
+        featureKey: item.feature_key,
+        expiresAt: item.expires_at,
+      })),
+    });
   }
   async dispatch() {
     const path = this.url.pathname; const central = this.url.origin === ACCOUNT;
@@ -280,13 +371,15 @@ class Account {
       let source;
       try { source = origin ? new URL(origin) : null; } catch { throw new HttpError(403, 'origin_denied'); }
       if (!source || source.origin !== origin || (origin !== ACCOUNT && !registered(source))) throw new HttpError(403, 'origin_denied');
-      await jsonBody(this.request); return this.status();
+      const body = await jsonBody(this.request);
+      return this.status(typeof body.returnUrl === 'string' ? body.returnUrl : null);
     }
     if (this.request.method === 'POST' && path === '/_account/session' && !central) {
       // Existing app service workers sometimes cache every GET, even with no-store.
       if (this.request.headers.get('Origin') !== this.url.origin) throw new HttpError(403, 'origin_denied');
       await jsonBody(this.request); return this.status();
     }
+    if (this.request.method === 'POST' && path === '/_account/token' && !central) return this.serviceToken();
     if (this.request.method === 'POST' && central && path === '/api/email/start') return this.emailStart();
     if (this.request.method === 'POST' && central && path === '/api/email/verify') return this.emailVerify();
     if (this.request.method === 'POST' && central && path === '/auth/google/start') return this.googleStart();
@@ -303,6 +396,84 @@ class Account {
       await this.body(true); const session = /** @type {Session|null} */ (await this.session());
       if (session) await this.db.prepare('DELETE FROM sessions WHERE hash=? AND origin=?').bind(session.hash, ACCOUNT).run();
       this.cookies.push(setCookie(CENTRAL, '', 0)); return json({ ok: true });
+    }
+    if (this.request.method === 'GET' && central && path === '/api/billing/catalog') {
+      const serviceKey = string(this.url.searchParams.get('service') || '', 32).trim();
+      const items = await listCatalog(this.db, { serviceKey });
+      return json({
+        checkoutEnabled: this.env.BILLING_CHECKOUT_ENABLED === 'true',
+        provider: String(this.env.BILLING_PROVIDER || 'none'),
+        termsVersion: String(this.env.BILLING_TERMS_VERSION || BILLING_TERMS_VERSION),
+        products: items,
+      });
+    }
+    if (this.request.method === 'GET' && central && path === '/api/billing/me') {
+      const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      return json(await getBillingSummary(this.env, this.db, session.user_id, now()));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/orders') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`order:${session.user_id}`, 20, 600);
+      const ip = this.request.headers.get('CF-Connecting-IP') || '';
+      const ipHash = ip ? await sign(this.secret, `billing-ip:${ip}`) : '';
+      const result = await createOrder(this.env, this.db, {
+        userId: session.user_id,
+        sku: string(body.sku, 64),
+        idempotencyKey: string(body.idempotencyKey, 128),
+        termsAccepted: body.termsAccepted === true,
+        termsVersion: string(body.termsVersion, 32),
+        returnUrl: typeof body.returnUrl === 'string' ? body.returnUrl : null,
+        ipHash,
+      });
+      return json(result);
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/confirm') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      if (this.env.BILLING_CHECKOUT_ENABLED !== 'true') throw new HttpError(503, 'billing_provider_not_configured');
+      const orderId = string(body.orderId, 80);
+      const paymentKey = string(body.paymentKey, 200);
+      const amount = Number(body.amount);
+      if (!Number.isInteger(amount) || amount < 0) throw new HttpError(400, 'invalid_request');
+      const existingOrder = await this.db.prepare('SELECT * FROM billing_orders WHERE order_id = ? AND user_id = ?').bind(orderId, session.user_id).first();
+      if (!existingOrder) throw new HttpError(404, 'order_not_found');
+      const adapter = getPaymentAdapter(this.env);
+      const confirmed = await adapter.confirmPayment({ orderId, paymentKey, amount });
+      return json(await fulfillPaidOrder(this.env, this.db, {
+        orderId,
+        provider: adapter.provider,
+        providerPaymentKey: String(confirmed?.paymentKey || paymentKey),
+        paidAmount: Number(confirmed?.amount ?? amount),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path.startsWith('/api/billing/webhook/')) {
+      if (this.env.BILLING_CHECKOUT_ENABLED !== 'true') throw new HttpError(503, 'billing_provider_not_configured');
+      const provider = path.slice('/api/billing/webhook/'.length);
+      if (!/^[a-z0-9_-]{2,32}$/.test(provider)) throw new HttpError(404, 'not_found');
+      const rawBody = await boundedText(this.request, 65536);
+      const adapter = getPaymentAdapter(this.env);
+      const event = await adapter.verifyWebhook({ headers: this.request.headers, rawBody, provider });
+      const recorded = await recordWebhookEvent(this.db, {
+        provider,
+        eventId: String(event?.eventId || ''),
+        orderId: event?.orderId ? String(event.orderId) : null,
+        eventType: String(event?.eventType || 'unknown'),
+        rawBody,
+      });
+      if (recorded.duplicate) return json({ ok: true, duplicate: true });
+      if (event?.eventType === 'payment.paid' && event.orderId) {
+        await fulfillPaidOrder(this.env, this.db, {
+          orderId: String(event.orderId),
+          provider,
+          providerPaymentKey: String(event.paymentKey || ''),
+          paidAmount: Number(event.amount),
+        });
+      }
+      await this.db.prepare(`UPDATE payment_webhook_events SET status = 'processed', processed_at = ? WHERE provider = ? AND event_id = ?`)
+        .bind(now(), provider, String(event?.eventId || '')).run();
+      return json({ ok: true, duplicate: false });
     }
     if (this.request.method === 'POST' && !central && path === '/_account/prepare') {
       const body = await this.body(); return json({ request: await this.prepare(string(body.returnPath, 2048)) });
@@ -378,7 +549,7 @@ async function originResponse(request) {
 /** @param {Request} request @param {AuthEnv} env @returns {Promise<Response>} */
 async function serviceSession(request, env) {
   const url = new URL(request.url);
-  const match = /^\/([a-z]+)\/(\_account\/(?:session|prepare|complete))$/.exec(url.pathname);
+  const match = /^\/([a-z0-9-]+)\/(\_account\/(?:session|prepare|complete|token))$/.exec(url.pathname);
   if (!match || !['POST', 'OPTIONS'].includes(request.method)) return new Response('Not found', { status: 404 });
   const key = match[1]; const origin = `https://${key}.archerlab.dev`;
   if (!registered(new URL(origin)) || request.headers.get('Origin') !== origin) return new Response('Forbidden', { status: 403 });
@@ -447,8 +618,11 @@ const worker = {
   /** @param {ScheduledController} controller @param {AuthEnv} env */
   async scheduled(controller, env) {
     const time = now();
-    await env.DB.batch(['sso_codes', 'sso_requests', 'oauth_flows', 'pending_google', 'email_challenges', 'sessions', 'rate_limits']
-      .map(table => env.DB.prepare(`DELETE FROM ${table} WHERE expires_at<=?`).bind(time)));
+    await env.DB.batch([
+      ...['sso_codes', 'sso_requests', 'oauth_flows', 'pending_google', 'email_challenges', 'sessions', 'rate_limits']
+        .map(table => env.DB.prepare(`DELETE FROM ${table} WHERE expires_at<=?`).bind(time)),
+      env.DB.prepare(`UPDATE billing_orders SET status='cancelled', updated_at=? WHERE status='created' AND expires_at<=?`).bind(time, time),
+    ]);
   }
 };
 export default worker;

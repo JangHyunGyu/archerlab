@@ -4,23 +4,34 @@ import { generateKeyPair, SignJWT } from 'jose';
 import { harness, Browser, account, service, emailLogin } from './harness.mjs';
 import { verifyGoogle } from '../src/google.js';
 import { email } from '../src/security.js';
-import { registered, linkedPage, returnPath, GAMES } from '../src/services.js';
+import { registered, linkedPage, returnPath, safeReturnUrl, GAMES } from '../src/services.js';
 
 let fixture; let browser;
 before(async () => { fixture = await harness(); browser = new Browser(fixture.mf); });
 after(async () => fixture?.close());
 
-test('scope includes linked games and rejects separate domains, ports, and sibling projects', () => {
+test('scope includes linked games and new services while rejecting separate domains, ports, and sibling projects', () => {
   assert.equal(registered(new URL('https://latindance.kr')), false);
   assert.equal(registered(new URL('https://photo.archerlab.dev')), false);
+  assert.equal(registered(new URL('https://vibe.archerlab.dev')), false);
   assert.equal(registered(new URL('https://harem.archerlab.dev:8443')), false);
+  for (const host of ['webtoon.archerlab.dev', 'walkwithme.archerlab.dev']) {
+    assert.equal(registered(new URL(`https://${host}`)), true);
+    assert.equal(linkedPage(new URL(`https://${host}/`)), true);
+  }
+  assert.equal(linkedPage(new URL('https://game.archerlab.dev/')), true);
   for (const game of GAMES) assert.equal(linkedPage(new URL(`https://game.archerlab.dev/${game}/`)), true);
   assert.equal(linkedPage(new URL('https://game.archerlab.dev/unlisted-game/')), false);
 });
 test('return destinations reject open redirects and account endpoint loops', () => {
   for (const path of ['https://evil.example/', '//evil.example/', '/_account/callback', '\\evil.example/', 'https://harem.archerlab.dev.evil.example/']) assert.throws(() => returnPath(path, service));
-  assert.equal(returnPath('/?lang=ko#cards', service), '/?lang=ko#cards');
+  assert.equal(returnPath('/?view=cards#cards'.replace('view=cards', 'lang=ko'), service), '/?lang=ko#cards');
   assert.throws(() => returnPath('/not-listed/', 'https://game.archerlab.dev'));
+  assert.equal(safeReturnUrl('https://cupid.archerlab.dev/gallery.html?lang=ko#top'), 'https://cupid.archerlab.dev/gallery.html?lang=ko#top');
+  assert.equal(safeReturnUrl('https://webtoon.archerlab.dev/flashback/'), 'https://webtoon.archerlab.dev/flashback/');
+  assert.equal(safeReturnUrl('https://evil.example/phish'), null);
+  assert.equal(safeReturnUrl('https://harem.archerlab.dev/_account/callback'), null);
+  assert.equal(safeReturnUrl('https://game.archerlab.dev/unlisted/'), null);
 });
 test('guest pages load without redirect, auth cookies do not reach upstream, HTML cache validators change', async () => {
   const response = await browser.request(service + '/', undefined, { headers: { Cookie: '__Host-al_service=private; other=preserved' } });
@@ -199,4 +210,19 @@ test('global 8-locale email whitelist, plus-alias rejection, and Gmail dot-trick
   const { data: s1 } = await b1.json(account + '/api/status');
   const { data: s2 } = await b2.json(account + '/api/status');
   assert.equal(s1.user.id, s2.user.id, 'Gmail dot variants and googlemail.com map to the same account ID');
+});
+
+test('status and email verification support safe cross-service ?return= URLs and ignore unsafe targets', async () => {
+  const b = new Browser(fixture.mf, '198.51.100.47');
+  const validReturn = 'https://cupid.archerlab.dev/gallery.html?tab=1';
+  const { data: validStatus } = await b.json(account + '/api/status?return=' + encodeURIComponent(validReturn));
+  assert.equal(validStatus.target.origin, 'https://cupid.archerlab.dev');
+  assert.equal(validStatus.target.returnUrl, validReturn);
+  const { data: evilStatus } = await b.json(account + '/api/status?return=' + encodeURIComponent('https://evil.example/steal'));
+  assert.equal(evilStatus.target, null);
+  const { data: sent } = await b.json(account + '/api/email/start', { csrf: validStatus.csrf, email: 'return-flow@gmail.com', returnUrl: validReturn });
+  assert.ok(sent.challenge);
+  const code = fixture.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+  const verified = await b.json(account + '/api/email/verify', { csrf: validStatus.csrf, challenge: sent.challenge, code });
+  assert.equal(verified.data.redirect, validReturn);
 });

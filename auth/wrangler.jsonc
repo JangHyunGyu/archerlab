@@ -13,13 +13,21 @@
     "database_id": "ef1efcca-6823-4cec-923d-52f93c7a4455",
     "migrations_dir": "migrations"
   }],
-  "vars": { "EMAIL_ENABLED": "true", "EMAIL_FROM": "login@archerlab.dev" },
+  "vars": {
+    "EMAIL_ENABLED": "true",
+    "EMAIL_FROM": "login@archerlab.dev",
+    "BILLING_CHECKOUT_ENABLED": "false",
+    "BILLING_PROVIDER": "none",
+    "BILLING_TERMS_VERSION": "2026-12-02"
+  },
+  "services": [
+    { "binding": "CREDITS", "service": "harem-room", "entrypoint": "BillingService" }
+  ],
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["login@archerlab.dev"] }],
   "observability": { "enabled": true, "head_sampling_rate": 0.1, "logs": { "invocation_logs": false } },
   "triggers": { "crons": ["17 * * * *"] },
   "routes": [
     { "pattern": "account.archerlab.dev", "custom_domain": true },
-    { "pattern": "sessions.archerlab.dev", "custom_domain": true },
-    { "pattern": "chatbot.archerlab.dev/*", "zone_name": "archerlab.dev" }
+    { "pattern": "sessions.archerlab.dev", "custom_domain": true }
   ]
 }
