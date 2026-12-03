@@ -216,11 +216,10 @@ body > header {
 
 .account-link[data-account-state="member"] {
   color: var(--text);
-  border-color: transparent;
-  border-radius: 999px;
-  width: 44px;
-  padding: 5px;
-  background: none;
+  border-color: var(--line);
+  border-radius: 10px;
+  padding: 5px 11px 5px 7px;
+  background: rgba(16, 19, 27, 0.85);
 }
 
 .account-link[data-account-state="member"] svg {
@@ -231,14 +230,14 @@ body > header {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(208, 160, 91, 0.22);
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(208, 160, 91, 0.34);
   border-radius: 50%;
-  background: rgba(208, 160, 91, 0.1);
+  background: rgba(208, 160, 91, 0.14);
   color: var(--accent);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1;
   overflow: hidden;
 }
@@ -247,13 +246,16 @@ body > header {
   display: none;
 }
 
-.account-link[data-account-state="member"] [data-account-label] {
-  display: none;
+.account-link [data-account-label] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 112px;
 }
 
 .account-link[data-account-state="member"]:hover .account-avatar {
   border-color: var(--accent);
-  background: rgba(208, 160, 91, 0.18);
+  background: rgba(208, 160, 91, 0.22);
 }
 
 .lang-dropdown__toggle {
@@ -1017,20 +1019,32 @@ body.app-launcher-open {
   }
 }
 
+@media (max-width: 520px) {
+  .account-link [data-account-label] {
+    max-width: 82px;
+  }
+}
+
 @media (max-width: 360px) {
   .navbar__actions {
-    gap: 6px;
+    gap: 5px;
   }
 
-  .account-link {
-    padding-inline: 10px;
+  .account-link,
+  .account-link[data-account-state="member"] {
+    padding-inline: 8px;
   }
 
   .account-link svg {
     display: none;
   }
 
+  .account-link [data-account-label] {
+    max-width: 60px;
+  }
+
   .lang-dropdown__toggle {
+    min-width: 0;
     gap: 5px;
     padding-inline: 8px;
   }

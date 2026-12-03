@@ -136,6 +136,12 @@ test('Google flow uses PKCE and nonce; forged or cross-browser callbacks fail be
   const stranger = new Browser(fixture.mf, '203.0.113.18');
   assert.equal((await stranger.request(account + '/auth/google/callback?code=fake&state=' + url.searchParams.get('state'))).status, 400);
   assert.equal((await b.request(account + '/auth/google/callback?code=fake&state=forged')).status, 400);
+  const htmlNavRes = await b.request(account + '/auth/google/callback?code=fake&state=forged', undefined, { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  assert.equal(htmlNavRes.status, 303);
+  assert.equal(htmlNavRes.headers.get('location'), account + '/?error=google_invalid');
+  const expiredReqRes = await b.request(account + '/?request=expired_or_invalid_token&lang=ko', undefined, { headers: { Accept: 'text/html' } });
+  assert.equal(expiredReqRes.status, 303);
+  assert.equal(expiredReqRes.headers.get('location'), account + '/?error=request_expired&lang=ko');
 });
 test('Google ID token verification rejects signature, issuer, audience, nonce, expiry and unverified email', async () => {
   const { privateKey, publicKey } = await generateKeyPair('RS256');

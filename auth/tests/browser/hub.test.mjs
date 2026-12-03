@@ -38,7 +38,7 @@ test('the native hub account entry fits signed-in and guest headers in both lang
     });
     try {
       const page=await ctx.newPage();await page.goto('https://archerlab.dev/'+(language==='en'?'index-en':''),{waitUntil:'domcontentloaded'});
-      const expected=signedIn?(language==='ko'?'내 계정':'My account'):(language==='ko'?'로그인':'Sign in');
+      const expected=signedIn?'hub-layout':(language==='ko'?'로그인':'Sign in');
       await page.getByRole('link',{name:expected,exact:true}).waitFor();
       for(const [width,height] of sizes) {
         await page.setViewportSize({width,height});

@@ -80,13 +80,14 @@ test('central sign-in syncs every linked service with visible badge, in-place lo
     await page.goto(service + '/');
     await page.waitForFunction(() => Boolean(window.archerlabAccount?.user));
     await page.locator('archerlab-account-badge').locator('.trigger').click();
-    await page.locator('archerlab-account-badge').locator('.menu').waitFor({ state: 'visible' });
+    const portal = page.locator('archerlab-account-portal');
+    await portal.locator('.menu').waitFor({ state: 'visible' });
     for (const [width, height] of [[280, 653], [320, 568], [390, 844], [1440, 900]]) {
       await page.setViewportSize({ width, height });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `service badge ${width}x${height}: overflow`);
     }
     // Sign out directly from the badge menu using 2-step confirmation
-    const logoutBtn = page.locator('archerlab-account-badge').locator('[data-action="logout"]');
+    const logoutBtn = portal.locator('[data-action="logout"]');
     await logoutBtn.click();
     assert.ok(await page.evaluate(() => Boolean(window.archerlabAccount.user)), 'first logout tap arms confirmation only');
     await logoutBtn.click();
@@ -204,6 +205,7 @@ test('a guest stays on the service with visible sign-in badge and single status 
     assert.equal(page.url(), service + '/?view=cards#chosen');
     assert.equal(await page.locator('archerlab-account-badge').count(), 1);
     assert.match(await page.locator('archerlab-account-badge').locator('.trigger').textContent(), /로그인/);
+    assert.match(await page.evaluate(() => window.archerlabAccount.loginUrl()), /return=https%3A%2F%2F/);
     assert.equal(requests.filter(url => url.includes('/api/status')).length, 1);
     assert.equal(requests.filter(url => url.endsWith('/_account/session')).length, 0);
     assert.equal(await page.locator('#archerlab-account').count(), 0);
@@ -245,12 +247,13 @@ test('mini my-page popover avoids overflow-hidden clipping across all 16 viewpor
     });
     await page.waitForFunction(() => Boolean(window.archerlabAccount?.user));
     const badge = page.locator('archerlab-account-badge');
+    const portal = page.locator('archerlab-account-portal');
     await badge.locator('.trigger').click();
-    const menu = badge.locator('.menu');
+    const menu = portal.locator('.menu');
     await menu.waitFor({ state: 'visible' });
     await page.waitForFunction(() => {
-      const b = document.querySelector('archerlab-account-badge');
-      return b && b.shadowRoot && /3,500원/.test(b.shadowRoot.textContent || '');
+      const p = document.querySelector('archerlab-account-portal');
+      return p && p.shadowRoot && /3,500원/.test(p.shadowRoot.textContent || '');
     });
 
     for (const [width, height] of sizes) {
@@ -266,7 +269,7 @@ test('mini my-page popover avoids overflow-hidden clipping across all 16 viewpor
       if (width <= 639 || height <= 479) {
         assert.ok(box.bottom >= height - 2, `${width}x${height}: mobile bottom-sheet flush`);
       }
-      const btnBoxes = await badge.evaluate(host => {
+      const btnBoxes = await portal.evaluate(host => {
         const els = host.shadowRoot.querySelectorAll('.menu button, .menu a, .menu input');
         return Array.from(els).filter(el => el.offsetParent !== null).map(el => el.getBoundingClientRect().height);
       });
@@ -275,9 +278,9 @@ test('mini my-page popover avoids overflow-hidden clipping across all 16 viewpor
 
     // Inline nickname edit inside popover
     await page.setViewportSize({ width: 1280, height: 800 });
-    await badge.locator('[data-action="edit-name"]').click();
-    await badge.locator('.name-input').fill('테스터닉네임');
-    await badge.locator('[data-action="save-name"]').click();
+    await portal.locator('[data-action="edit-name"]').click();
+    await portal.locator('.name-input').fill('테스터닉네임');
+    await portal.locator('[data-action="save-name"]').click();
     await page.waitForFunction(() => window.archerlabAccount?.user?.name === '테스터닉네임');
     assert.match(await badge.locator('.trigger').textContent(), /테스터닉네임/);
   } finally {

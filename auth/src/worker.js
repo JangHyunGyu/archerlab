@@ -368,8 +368,8 @@ class Account {
       const existing = await this.db.prepare('SELECT id FROM users WHERE email=?').bind(identity.email).first();
       if (existing || !identity.authoritative) {
         // Email ownership is proved again before joining an existing account or trusting a third-party email.
-        await this.db.prepare(`INSERT INTO pending_google(browser_hash,subject,email,name,sso_request,return_url,expires_at) VALUES(?,?,?,?,?,?,?)
-          ON CONFLICT(browser_hash) DO UPDATE SET subject=excluded.subject,email=excluded.email,name=excluded.name,sso_request=excluded.sso_request,return_url=excluded.return_url,expires_at=excluded.expires_at`)
+        await this.db.prepare(`INSERT INTO pending_google(browser_hash,subject,email,name,provider,sso_request,return_url,expires_at) VALUES(?,?,?,?,'google',?,?,?)
+          ON CONFLICT(browser_hash) DO UPDATE SET subject=excluded.subject,email=excluded.email,name=excluded.name,provider='google',sso_request=excluded.sso_request,return_url=excluded.return_url,expires_at=excluded.expires_at`)
           .bind(await digest(this.browser), identity.subject, identity.email, identity.name, flow.sso_request, flow.return_url || null, now() + 600).run();
         const target = new URL('/', ACCOUNT);
         if (flow.sso_request) target.searchParams.set('request', flow.sso_request);
@@ -821,7 +821,27 @@ async function accountResponse(request, env, delivery = '') {
   catch (error) {
     const status = error instanceof HttpError ? error.status : 503;
     const code = error instanceof HttpError ? error.message : 'temporarily_unavailable';
-    if (!(error instanceof HttpError)) console.error(JSON.stringify({ event: 'account_error', path: new URL(request.url).pathname, kind: error instanceof Error ? error.name : 'unknown' }));
+    const url = new URL(request.url);
+    if (!(error instanceof HttpError)) console.error(JSON.stringify({ event: 'account_error', path: url.pathname, kind: error instanceof Error ? error.name : 'unknown' }));
+    const accept = (request.headers.get('Accept') || '').toLowerCase();
+    const isHtmlNav = url.origin === ACCOUNT && request.method === 'GET' && accept.includes('text/html') &&
+      (url.pathname === '/' || url.pathname === '/account' || /^\/auth\/[a-z]+\/callback$/.test(url.pathname));
+    if (isHtmlNav) {
+      const target = new URL('/', ACCOUNT);
+      target.searchParams.set('error', code);
+      const langParam = url.searchParams.get('lang');
+      if (langParam === 'ko' || langParam === 'en') target.searchParams.set('lang', langParam);
+      if (code !== 'request_expired') {
+        const retParam = url.searchParams.get('return');
+        if (retParam) {
+          try {
+            const safeRet = safeReturnUrl(retParam);
+            if (safeRet) target.searchParams.set('return', safeRet);
+          } catch { /* ignore unsafe return parameter */ }
+        }
+      }
+      return privateResponse(request, redirect(target.href), account.cookies);
+    }
     const response = privateResponse(request, json({ error: code }, status), account.cookies);
     if (status === 429) response.headers.set('Retry-After', '600');
     return response;

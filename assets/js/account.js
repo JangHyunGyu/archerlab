@@ -141,8 +141,8 @@
     function applyLinkUI(member) {
       const accountLabel = member ? (korean ? '내 계정' : 'My account') : (korean ? '로그인' : 'Sign in');
       const name = (member && member.name ? member.name.trim() : '') || 'ArcherLab';
-      label.textContent = accountLabel;
-      link.setAttribute('aria-label', accountLabel);
+      label.textContent = member ? name : accountLabel;
+      link.setAttribute('aria-label', member ? name : accountLabel);
       link.title = member ? `${accountLabel} · ${name}` : accountLabel;
       link.dataset.accountState = member ? 'member' : 'guest';
       if (member) {
