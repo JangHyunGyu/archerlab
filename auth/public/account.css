@@ -136,11 +136,70 @@ body[data-account-state="member"] .member-actions .primary-button:hover { border
 .member-actions svg { flex: none; }
 body[data-account-state="member"] .logout-button { width: auto; margin: 0; padding-inline: 4px; font-size: 12px; }
 body[data-account-state="member"] .form-footer { margin-top: 28px; padding-top: 10px; }
-.billing-card, .passkey-card { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(18, 22, 31, 0.72); display: flex; flex-direction: column; gap: 10px; }
+.billing-card, .passkey-card, .adult-card { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(18, 22, 31, 0.72); display: flex; flex-direction: column; gap: 10px; }
 .billing-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .billing-label { font-size: 12px; color: var(--muted); }
 .billing-value { font-size: 14px; font-weight: 600; color: var(--text); text-align: right; overflow-wrap: anywhere; }
-.billing-note { margin: 2px 0 0; font-size: 11px; line-height: 1.65; color: #969189; overflow-wrap: anywhere; }
+.billing-note, .billing-subnote { margin: 0; font-size: 11px; line-height: 1.65; color: #969189; overflow-wrap: anywhere; }
+.billing-subnote { color: #c7b693; }
+.billing-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.segmented-group { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 200px; }
+.segmented-group--currency { flex: 0 1 auto; }
+.seg-btn {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid var(--line); background: rgba(8, 10, 15, 0.65); color: var(--muted);
+  font-size: 12px; font-weight: 600; word-break: keep-all;
+}
+.seg-btn[aria-pressed="true"] { border-color: var(--gold); background: #d0a05b1c; color: #f0d7a8; }
+.seg-btn:hover { border-color: #d0a05b88; color: var(--text); }
+.sub-active-box {
+  padding: 12px 14px; border-radius: 12px; border: 1px solid #d0a05b52;
+  background: rgba(208, 160, 91, 0.08); display: flex; flex-direction: column; gap: 8px;
+}
+.sub-active-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sub-active-title { font-size: 13px; font-weight: 700; color: #f3dfb8; }
+.sub-active-meta { font-size: 11px; color: #c4bfb3; line-height: 1.6; overflow-wrap: anywhere; }
+.sub-active-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-list { display: flex; flex-direction: column; gap: 8px; }
+.plan-card {
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(8, 10, 15, 0.58); display: flex; flex-direction: column; gap: 8px;
+}
+.plan-card--featured { border-color: #d0a05b66; background: linear-gradient(145deg, rgba(208, 160, 91, 0.08), rgba(8, 10, 15, 0.72)); }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.plan-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.plan-title { font-size: 14px; font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+.plan-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid #d0a05b66; background: #d0a05b1f; color: #f0d39a; font-size: 10px; font-weight: 700;
+}
+.plan-price { font-size: 14px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.plan-desc { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.plan-action {
+  width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 9px;
+  border: 1px solid #d0a05b66; background: #d0a05b1a; color: #f0d8a8;
+  font-size: 12px; font-weight: 650;
+}
+.plan-card--featured .plan-action:not(:disabled) { background: var(--gold); border-color: var(--gold); color: #16120b; }
+.plan-action:not(:disabled):hover { border-color: var(--gold); filter: brightness(1.06); }
+.check-button {
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: rgba(8, 10, 15, 0.52); color: #d6d0c4;
+  display: flex; align-items: center; gap: 10px; text-align: left; font-size: 12px; line-height: 1.45;
+}
+.check-button:hover { border-color: #d0a05b66; }
+.check-box {
+  flex: none; width: 18px; height: 18px; border-radius: 5px;
+  border: 1px solid #6b675f; background: var(--bg); display: grid; place-items: center;
+}
+.check-button[aria-checked="true"] { border-color: #d0a05b88; background: #d0a05b12; }
+.check-button[aria-checked="true"] .check-box { border-color: var(--gold); background: var(--gold); }
+.check-button[aria-checked="true"] .check-box::after { content: "✓"; color: #16120b; font-size: 12px; font-weight: 800; line-height: 1; }
+.check-text { min-width: 0; overflow-wrap: anywhere; }
+.adult-form { display: flex; flex-direction: column; gap: 8px; }
+.birth-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.birth-grid input { height: 44px; font-size: 14px; text-align: center; padding: 0 8px; }
+.adult-submit { width: 100%; }
 .billing-orders { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
 .billing-order-item { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .billing-links { display: flex; flex-wrap: wrap; gap: 8px 18px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
@@ -173,6 +232,7 @@ body[data-account-state="member"] .form-footer { margin-top: 28px; padding-top: 
 @media (max-width: 480px) {
   .masthead { padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); }
   .account-layout { padding-top: 8px; padding-bottom: 24px; }
+  .billing-card, .passkey-card, .adult-card { padding: 14px; }
   .page-footer { padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
 }
 @media (max-height: 540px) {

@@ -5,8 +5,27 @@ import { verifyGoogle } from './google.js';
 import { RP_ID, RP_NAME, b64uDecode, b64uEncode, verifyRegistration, verifyAuthentication } from './webauthn.js';
 import { oauthEnabled, buildOAuthAuthorizeUrl, exchangeOAuthIdentity } from './oauth.js';
 import { issueServiceToken, verifyServiceToken as verifyIssuedServiceToken } from './tokens.js';
-import { listCatalog, getUserEntitlements, hasEntitlement, getBillingSummary, createOrder, fulfillPaidOrder, recordWebhookEvent, BILLING_TERMS_VERSION } from './billing.js';
-import { getPaymentAdapter } from './payment-adapter.js';
+import {
+  listCatalog,
+  getUserEntitlements,
+  hasEntitlement,
+  getBillingSummary,
+  createOrder,
+  fulfillPaidOrder,
+  refundOrder,
+  recordWebhookEvent,
+  startSubscriptionCheckout,
+  activateSubscription,
+  cancelSubscription,
+  resumeSubscription,
+  processDueSubscriptions,
+  startKrIdentityVerification,
+  completeKrIdentityVerification,
+  completeOverseasAgeGate,
+  getAdultStatus,
+  BILLING_TERMS_VERSION,
+} from './billing.js';
+import { getPaymentAdapter, resolveBillingAccess } from './payment-adapter.js';
 
 /**
  * @typedef {Omit<Env, 'EMAIL_ENABLED' | 'BILLING_CHECKOUT_ENABLED' | 'BILLING_PROVIDER' | 'BILLING_TERMS_VERSION' | 'CREDITS'> & {
@@ -26,10 +45,22 @@ import { getPaymentAdapter } from './payment-adapter.js';
  *   LINE_CLIENT_SECRET?: string,
  *   BILLING_CHECKOUT_ENABLED?: string,
  *   BILLING_PROVIDER?: string,
+ *   BILLING_MODE?: string,
+ *   BILLING_TEST_ALLOWLIST?: string,
  *   BILLING_TERMS_VERSION?: string,
+ *   ADULT_GATE_ENFORCED?: string,
+ *   PORTONE_STORE_ID?: string,
+ *   PORTONE_CHANNEL_KEY_KRW?: string,
+ *   PORTONE_CHANNEL_KEY_USD?: string,
+ *   PORTONE_BILLING_CHANNEL_KEY_KRW?: string,
+ *   PORTONE_BILLING_CHANNEL_KEY_USD?: string,
+ *   PORTONE_IDENTITY_CHANNEL_KEY?: string,
+ *   PORTONE_API_SECRET?: string,
+ *   PORTONE_WEBHOOK_SECRET?: string,
  *   CREDITS?: {
  *     getWalletSummary: (userId: string) => Promise<Record<string, unknown>>,
  *     grantPaidCredits: (userId: string, orderId: string, amount: number, provider?: string) => Promise<Record<string, unknown>>,
+ *     grantSubscriptionCredits?: (userId: string, orderId: string, amount: number, periodEndMs: number, provider?: string) => Promise<Record<string, unknown>>,
  *     revokePaidCredits: (userId: string, orderId: string, amount?: number|null, reason?: string) => Promise<Record<string, unknown>>
  *   }
  * }} AuthEnv
@@ -65,6 +96,10 @@ export class AccountService extends WorkerEntrypoint {
       .prepare('SELECT id, email, name, created_at FROM users WHERE id = ?').bind(userId).first();
     return row ? { id: String(row.id), email: String(row.email), name: String(row.name), createdAt: Number(row.created_at) } : null;
   }
+  /** @param {string} userId */
+  async getAdultStatus(userId) {
+    return getAdultStatus(this.env.DB.withSession('first-primary'), userId, now());
+  }
 }
 
 class Account {
@@ -81,6 +116,16 @@ class Account {
     const value = this.env.SESSION_SECRET || '';
     if (value.length < 32) throw new HttpError(503, 'setup_required');
     return value;
+  }
+  country() {
+    const cf = /** @type {Record<string, any>|undefined} */ (this.request.cf);
+    const raw = String(cf?.country || this.request.headers.get('CF-IPCountry') || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(raw) || raw === 'XX' || raw === 'T1') return '';
+    return raw;
+  }
+  ipHash() {
+    const ip = this.request.headers.get('CF-Connecting-IP') || '';
+    return ip ? sign(this.secret, `billing-ip:${ip}`) : Promise.resolve('');
   }
   async csrf() { return sign(this.secret, `csrf:${this.url.origin}:${this.browser}`); }
   /** @param {string} token */
@@ -623,11 +668,23 @@ class Account {
     }
     if (this.request.method === 'GET' && central && path === '/api/billing/catalog') {
       const serviceKey = string(this.url.searchParams.get('service') || '', 32).trim();
-      const items = await listCatalog(this.db, { serviceKey });
+      const [items, session] = await Promise.all([
+        listCatalog(this.db, { serviceKey }),
+        this.session(),
+      ]);
+      const access = resolveBillingAccess(this.env, session ? String(session.email) : '');
+      const country = this.country();
       return json({
-        checkoutEnabled: this.env.BILLING_CHECKOUT_ENABLED === 'true',
-        provider: String(this.env.BILLING_PROVIDER || 'none'),
+        checkoutEnabled: access.checkoutAvailable,
+        checkoutAvailable: access.checkoutAvailable,
+        billingKeyAvailable: access.billingKeyAvailable,
+        identityAvailable: access.identityAvailable,
+        mode: access.mode,
+        isTestUser: access.isTestUser,
+        provider: access.provider,
         termsVersion: String(this.env.BILLING_TERMS_VERSION || BILLING_TERMS_VERSION),
+        country,
+        defaultCurrency: country === 'KR' ? 'KRW' : (country ? 'USD' : 'KRW'),
         products: items,
       });
     }
@@ -635,7 +692,10 @@ class Account {
       const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
       const [summary, meta] = await Promise.all([
-        getBillingSummary(this.env, this.db, session.user_id, now()),
+        getBillingSummary(this.env, this.db, session.user_id, now(), {
+          userEmail: String(session.email || ''),
+          country: this.country(),
+        }),
         this.linkedMeta(session.user_id),
       ]);
       return json({
@@ -648,10 +708,11 @@ class Account {
       const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
       await this.limit(`order:${session.user_id}`, 20, 600);
-      const ip = this.request.headers.get('CF-Connecting-IP') || '';
-      const ipHash = ip ? await sign(this.secret, `billing-ip:${ip}`) : '';
+      const ipHash = await this.ipHash();
       const result = await createOrder(this.env, this.db, {
         userId: session.user_id,
+        userEmail: String(session.email || ''),
+        userName: String(session.name || ''),
         sku: string(body.sku, 64),
         idempotencyKey: string(body.idempotencyKey, 128),
         termsAccepted: body.termsAccepted === true,
@@ -664,26 +725,114 @@ class Account {
     if (this.request.method === 'POST' && central && path === '/api/billing/confirm') {
       const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
-      if (this.env.BILLING_CHECKOUT_ENABLED !== 'true') throw new HttpError(503, 'billing_provider_not_configured');
+      const access = resolveBillingAccess(this.env, String(session.email || ''));
+      if (!access.checkoutAvailable) throw new HttpError(503, 'billing_provider_not_configured');
       const orderId = string(body.orderId, 80);
-      const paymentKey = string(body.paymentKey, 200);
+      const paymentKey = string(body.paymentKey || orderId, 200);
       const amount = Number(body.amount);
       if (!Number.isInteger(amount) || amount < 0) throw new HttpError(400, 'invalid_request');
       const existingOrder = await this.db.prepare('SELECT * FROM billing_orders WHERE order_id = ? AND user_id = ?').bind(orderId, session.user_id).first();
       if (!existingOrder) throw new HttpError(404, 'order_not_found');
       const adapter = getPaymentAdapter(this.env);
-      const confirmed = await adapter.confirmPayment({ orderId, paymentKey, amount });
+      const confirmed = await adapter.confirmPayment({
+        orderId,
+        paymentKey,
+        amount,
+        currency: String(existingOrder.currency),
+      });
       return json(await fulfillPaidOrder(this.env, this.db, {
         orderId,
         provider: adapter.provider,
         providerPaymentKey: String(confirmed?.paymentKey || paymentKey),
         paidAmount: Number(confirmed?.amount ?? amount),
+        paidCurrency: String(confirmed?.currency || existingOrder.currency),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/subscriptions/start') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`sub-start:${session.user_id}`, 20, 600);
+      return json(await startSubscriptionCheckout(this.env, this.db, {
+        userId: session.user_id,
+        userEmail: String(session.email || ''),
+        userName: String(session.name || ''),
+        sku: string(body.sku, 64),
+        termsAccepted: body.termsAccepted === true,
+        termsVersion: string(body.termsVersion, 32),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/subscriptions/activate') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`sub-act:${session.user_id}`, 20, 600);
+      const ipHash = await this.ipHash();
+      return json(await activateSubscription(this.env, this.db, {
+        userId: session.user_id,
+        userEmail: String(session.email || ''),
+        userName: String(session.name || ''),
+        sku: string(body.sku, 64),
+        billingKey: string(body.billingKey, 256),
+        idempotencyKey: string(body.idempotencyKey, 128),
+        termsAccepted: body.termsAccepted === true,
+        termsVersion: string(body.termsVersion, 32),
+        ipHash,
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/subscriptions/cancel') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      return json(await cancelSubscription(this.db, {
+        userId: session.user_id,
+        subscriptionId: string(body.subscriptionId, 80),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/billing/subscriptions/resume') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      return json(await resumeSubscription(this.db, {
+        userId: session.user_id,
+        subscriptionId: string(body.subscriptionId, 80),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/identity/start') {
+      await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`idv-start:${session.user_id}`, 10, 600);
+      return json(await startKrIdentityVerification(this.env, this.db, {
+        userId: session.user_id,
+        email: String(session.email || ''),
+        name: String(session.name || ''),
+        country: this.country() || 'KR',
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/identity/complete') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`idv-complete:${session.user_id}`, 10, 600);
+      return json(await completeKrIdentityVerification(this.env, this.db, {
+        userId: session.user_id,
+        identityVerificationId: string(body.identityVerificationId, 128),
+      }));
+    }
+    if (this.request.method === 'POST' && central && path === '/api/identity/age-gate') {
+      const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
+      if (!session) throw new HttpError(401, 'login_required');
+      await this.limit(`age-gate:${session.user_id}`, 10, 600);
+      return json(await completeOverseasAgeGate(this.db, {
+        userId: session.user_id,
+        country: this.country() || String(body.countryHint || 'GLOBAL'),
+        birthYear: Number(body.birthYear),
+        birthMonth: Number(body.birthMonth),
+        birthDay: Number(body.birthDay),
+        confirmedAdult: body.confirmedAdult === true,
       }));
     }
     if (this.request.method === 'POST' && central && path.startsWith('/api/billing/webhook/')) {
       if (this.env.BILLING_CHECKOUT_ENABLED !== 'true') throw new HttpError(503, 'billing_provider_not_configured');
       const provider = path.slice('/api/billing/webhook/'.length);
-      if (!/^[a-z0-9_-]{2,32}$/.test(provider)) throw new HttpError(404, 'not_found');
+      if (!/^[a-z0-9_-]{2,32}$/.test(provider) || provider !== String(this.env.BILLING_PROVIDER || 'none').toLowerCase()) {
+        throw new HttpError(404, 'not_found');
+      }
       const rawBody = await boundedText(this.request, 65536);
       const adapter = getPaymentAdapter(this.env);
       const event = await adapter.verifyWebhook({ headers: this.request.headers, rawBody, provider });
@@ -696,12 +845,30 @@ class Account {
       });
       if (recorded.duplicate) return json({ ok: true, duplicate: true });
       if (event?.eventType === 'payment.paid' && event.orderId) {
-        await fulfillPaidOrder(this.env, this.db, {
-          orderId: String(event.orderId),
-          provider,
-          providerPaymentKey: String(event.paymentKey || ''),
-          paidAmount: Number(event.amount),
-        });
+        const ord = await this.db.prepare('SELECT amount, currency FROM billing_orders WHERE order_id = ?').bind(String(event.orderId)).first();
+        if (ord) {
+          await fulfillPaidOrder(this.env, this.db, {
+            orderId: String(event.orderId),
+            provider,
+            providerPaymentKey: String(event.paymentKey || ''),
+            paidAmount: Number(event.amount ?? ord.amount),
+            paidCurrency: String(event.currency || ord.currency),
+          });
+        }
+      } else if (event?.eventType === 'payment.cancelled' && event.orderId) {
+        const ord = await this.db.prepare('SELECT user_id, status FROM billing_orders WHERE order_id = ?').bind(String(event.orderId)).first();
+        if (ord && ord.status === 'fulfilled') {
+          try {
+            await refundOrder(this.env, this.db, {
+              orderId: String(event.orderId),
+              userId: String(ord.user_id),
+              reason: 'webhook_cancelled',
+            });
+          } catch { /* 기사용 크레딧 등 자동 회수 불가 시 감사 로그만 유지 */ }
+        } else if (ord && ['created', 'checkout_started'].includes(String(ord.status))) {
+          await this.db.prepare(`UPDATE billing_orders SET status = 'cancelled', updated_at = ? WHERE order_id = ?`)
+            .bind(now(), String(event.orderId)).run();
+        }
       }
       await this.db.prepare(`UPDATE payment_webhook_events SET status = 'processed', processed_at = ? WHERE provider = ? AND event_id = ?`)
         .bind(now(), provider, String(event?.eventId || '')).run();
@@ -740,14 +907,20 @@ class Account {
 async function asset(env, path) {
   return env.ASSETS.fetch(new Request(ACCOUNT + path));
 }
-/** @param {Request} request @param {Response} response @param {string[]} [cookies] */
-function privateResponse(request, response, cookies = []) {
+/** @param {Request} request @param {Response} response @param {string[]} [cookies] @param {AuthEnv|null} [env] */
+function privateResponse(request, response, cookies = [], env = null) {
   const result = new Response(response.body, response);
   const headers = result.headers;
+  const reqUrl = new URL(request.url);
+  const isCentralHtml = reqUrl.origin === ACCOUNT && Boolean(headers.get('Content-Type')?.includes('text/html'));
+  const allowPortOne = Boolean(env?.PORTONE_STORE_ID) && isCentralHtml;
+  const csp = allowPortOne
+    ? "default-src 'none'; script-src 'self' https://cdn.portone.io; style-src 'self'; img-src 'self' data: https://*.portone.io https://*.tosspayments.com; font-src 'self'; connect-src 'self' https://api.portone.io https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com; frame-src 'self' https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com https://*.danalpay.com https://*.kcp.co.kr https://*.inicis.com https://*.nicepay.co.kr; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    : "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
   headers.set('Cache-Control', 'no-store'); headers.set('Pragma', 'no-cache');
   headers.set('Referrer-Policy', 'no-referrer'); headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY'); headers.set('X-Robots-Tag', 'noindex, nofollow');
-  headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  headers.set('Content-Security-Policy', csp);
   const origin = request.headers.get('Origin');
   if (new URL(request.url).origin === ACCOUNT && origin) {
     try {
@@ -817,7 +990,7 @@ async function serviceSession(request, env) {
 /** @param {Request} request @param {AuthEnv} env @param {string} [delivery] @returns {Promise<Response>} */
 async function accountResponse(request, env, delivery = '') {
   const account = new Account(request, env, delivery);
-  try { return privateResponse(request, await account.dispatch(), account.cookies); }
+  try { return privateResponse(request, await account.dispatch(), account.cookies, env); }
   catch (error) {
     const status = error instanceof HttpError ? error.status : 503;
     const code = error instanceof HttpError ? error.message : 'temporarily_unavailable';
@@ -840,9 +1013,9 @@ async function accountResponse(request, env, delivery = '') {
           } catch { /* ignore unsafe return parameter */ }
         }
       }
-      return privateResponse(request, redirect(target.href), account.cookies);
+      return privateResponse(request, redirect(target.href), account.cookies, env);
     }
-    const response = privateResponse(request, json({ error: code }, status), account.cookies);
+    const response = privateResponse(request, json({ error: code }, status), account.cookies, env);
     if (status === 429) response.headers.set('Retry-After', '600');
     return response;
   }
@@ -860,10 +1033,10 @@ const worker = {
     if (url.origin === SESSIONS) return serviceSession(request, env);
     if (!central && !registered(url)) return new Response('Not found', { status: 404 });
     if (!central && !url.pathname.startsWith('/_account/')) return originResponse(request);
-    if (request.method === 'OPTIONS') return privateResponse(request, new Response(null, { status: 204 }));
+    if (request.method === 'OPTIONS') return privateResponse(request, new Response(null, { status: 204 }), [], env);
     const staticPath = central ? url.pathname : url.pathname.slice('/_account'.length);
     if (request.method === 'GET' && ['/widget.js', '/widget.css', '/callback.js', '/account.js', '/account.css', '/privacy.html'].includes(staticPath)) {
-      return privateResponse(request, await asset(env, staticPath));
+      return privateResponse(request, await asset(env, staticPath), [], env);
     }
     return accountResponse(request, env);
   },
@@ -875,6 +1048,7 @@ const worker = {
         .map(table => env.DB.prepare(`DELETE FROM ${table} WHERE expires_at<=?`).bind(time)),
       env.DB.prepare(`UPDATE billing_orders SET status='cancelled', updated_at=? WHERE status='created' AND expires_at<=?`).bind(time, time),
     ]);
+    await processDueSubscriptions(env, env.DB.withSession('first-primary'), { nowSec: time });
   }
 };
 export default worker;

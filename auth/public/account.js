@@ -31,10 +31,39 @@
       passkeyCancelled: '패스키 인증을 취소했어요.',
       request_expired: '로그인 요청이 만료됐어요. 이용하던 서비스에서 다시 로그인해 주세요.',
       generic: '연결을 확인한 뒤 다시 시도해 주세요.', loggedOut: '연결된 서비스에서 로그아웃했어요.',
-      creditsLabel: '공용 크레딧 (하렘 · 큐피드 · 메이트)', entitlementsLabel: '서비스 이용권',
-      billingSoon: '유료 충전·이용권 결제는 준비 중이에요. 로그인한 계정은 모든 ArcherLab 서비스와 연동돼요.',
+      creditsLabel: '공용 크레딧 (전 언어 · 전 서비스)', entitlementsLabel: '서비스 이용권',
+      billingSoon: 'PG 정기결제 심사 준비 중이에요. 로그인한 계정은 모든 ArcherLab 서비스와 연동돼요.',
+      billingTestNote: '테스트 결제 모드가 활성화되어 있어요. 허용된 테스트 계정에서만 결제가 진행돼요.',
+      billingLiveNote: '월간 구독은 매월 자동 결제 후 크레딧이 새로 지급(리셋)되며, 단건 충전 크레딧은 영구 이월돼요.',
       paidTerms: '유료서비스 · 환불 안내', sitePrivacy: '개인정보처리방침',
-      noEntitlements: '활성 이용권 없음', creditsNotJoined: '미생성 (첫 이용 시 +1,000원)', creditsUnavailable: '확인 불가',
+      noEntitlements: '활성 이용권 없음', creditsNotJoined: '미생성 (첫 이용 시 +1,000 크레딧)', creditsUnavailable: '확인 불가',
+      tabSub: '월간 구독 (리셋)', tabTopup: '단건 충전 (이월)',
+      popularBadge: '추천',
+      acceptTerms: '유료서비스 · 정기결제 · 환불 약관에 동의합니다.',
+      terms_consent_required: '결제 전 유료서비스 및 환불 약관 동의가 필요해요.',
+      billing_provider_not_configured: '결제 채널이 아직 준비 중이에요.',
+      subscription_already_active: '이미 활성화된 월간 구독이 있어요.',
+      subscription_credits_unavailable: '구독 크레딧 지갑 연동이 아직 완료되지 않았어요.',
+      subscribeBtn: '구독 시작', topupBtn: '충전하기', checkoutPreparingBtn: '결제 준비 중',
+      subActiveTitle: '이용 중인 월간 구독',
+      subCancelBtn: '자동결제 해지 예약', subResumeBtn: '구독 다시 켜기',
+      subCancelledBadge: '해지 예약됨', subPastDueBadge: '결제 재시도 중', subActiveBadge: '구독 중',
+      subActivated: '월간 구독이 활성화되었어요.', subCancelled: '이번 기간 종료 후 자동결제가 해지되도록 예약했어요.', subResumed: '자동결제를 다시 켰어요.',
+      topupCompleted: '크레딧 충전이 완료되었어요.',
+      adultLabel: '성인 연령 확인', adultUnverified: '미인증',
+      adultVerifiedPass: '만 19세 본인인증 완료', adultVerifiedAge: '18+ 연령 확인 완료',
+      adultDescKr: '성인 수위 콘텐츠 이용 시 연 1회 휴대폰 PASS 본인인증이 필요해요. 일반 이용과 결제는 인증 없이 이용할 수 있어요.',
+      adultDescKrSoon: 'PASS 본인인증 채널 연동 준비 중이에요. 일반 서비스와 결제는 인증 없이 이용할 수 있어요.',
+      adultDescGlobal: '성인 수위 콘텐츠 이용을 위해 만 18세 이상 연령 확인이 필요해요.',
+      adultPassBtn: '휴대폰 PASS 성인인증',
+      adultConfirmText: '본인은 만 18세 이상임을 확인합니다.',
+      adultSubmitBtn: '만 18세 이상 확인 완료',
+      adultCompleted: '성인 연령 확인이 완료되었어요.',
+      adult_age_required: '법정 성인 연령 기준을 충족하지 않아 인증할 수 없어요.',
+      adult_confirmation_required: '만 18세 이상 확인 체크를 선택해 주세요.',
+      invalid_birthdate: '생년월일(YYYY / MM / DD)을 올바르게 입력해 주세요.',
+      kr_pass_required: '한국 접속 환경에서는 휴대폰 PASS 본인인증이 필요해요.',
+      identity_provider_not_configured: 'PASS 본인인증 채널이 아직 준비 중이에요.',
       editName: '이름 변경', saveName: '저장', cancelName: '취소', nameSaved: '표시 이름을 변경했어요.',
       passkeyTitle: '패스키 (지문 · Face ID · PIN)',
       passkeyDesc: '이 기기에 패스키를 등록해 두면 다음부터 원터치로 바로 로그인할 수 있어요.',
@@ -72,10 +101,39 @@
       passkeyCancelled: 'Passkey prompt was cancelled.',
       request_expired: 'This request has expired. Start sign-in again from your service.',
       generic: 'Check your connection and try again.', loggedOut: 'You are signed out of the connected services.',
-      creditsLabel: 'Shared credits (Harem · Cupid · Mate)', entitlementsLabel: 'Service passes',
-      billingSoon: 'Paid top-ups and service passes are being prepared. Your signed-in account is linked across ArcherLab.',
+      creditsLabel: 'Shared credits (All languages · All apps)', entitlementsLabel: 'Service passes',
+      billingSoon: 'PG billing integration is in review. Your signed-in account works across all ArcherLab services.',
+      billingTestNote: 'Test checkout mode is active for allowlisted test accounts.',
+      billingLiveNote: 'Monthly plan credits reset each billing cycle. Top-up credits never expire across languages.',
       paidTerms: 'Paid service & refund policy', sitePrivacy: 'Privacy policy',
-      noEntitlements: 'No active passes', creditsNotJoined: 'Not created (+₩1,000 on first visit)', creditsUnavailable: 'Unavailable',
+      noEntitlements: 'No active passes', creditsNotJoined: 'Not created (+1,000 Credits on first visit)', creditsUnavailable: 'Unavailable',
+      tabSub: 'Monthly plans (Reset)', tabTopup: 'Top-up (Rollover)',
+      popularBadge: 'Popular',
+      acceptTerms: 'I agree to the paid service, auto-renewal, and refund terms.',
+      terms_consent_required: 'Please accept the paid service and refund terms before checkout.',
+      billing_provider_not_configured: 'Payment checkout is not enabled yet.',
+      subscription_already_active: 'You already have an active monthly subscription.',
+      subscription_credits_unavailable: 'Subscription wallet bridge is not ready yet.',
+      subscribeBtn: 'Subscribe', topupBtn: 'Top up', checkoutPreparingBtn: 'Coming soon',
+      subActiveTitle: 'Active monthly plan',
+      subCancelBtn: 'Cancel renewal', subResumeBtn: 'Resume renewal',
+      subCancelledBadge: 'Cancels at period end', subPastDueBadge: 'Payment retry pending', subActiveBadge: 'Active',
+      subActivated: 'Monthly subscription activated.', subCancelled: 'Auto-renewal will stop at the end of this period.', subResumed: 'Auto-renewal resumed.',
+      topupCompleted: 'Credits added to your account.',
+      adultLabel: 'Adult age verification', adultUnverified: 'Unverified',
+      adultVerifiedPass: 'Verified (KR PASS 19+)', adultVerifiedAge: 'Verified (18+)',
+      adultDescKr: 'Annual mobile PASS verification (19+) is required for adult-mode content in Korea.',
+      adultDescKrSoon: 'PASS identity verification is being prepared. Standard access requires no verification.',
+      adultDescGlobal: 'Confirm your date of birth (18+) to unlock adult-mode features.',
+      adultPassBtn: 'Verify with PASS (19+)',
+      adultConfirmText: 'I confirm that I am at least 18 years old.',
+      adultSubmitBtn: 'Confirm 18+',
+      adultCompleted: 'Adult age verification completed.',
+      adult_age_required: 'You do not meet the minimum age requirement.',
+      adult_confirmation_required: 'Please confirm that you are 18 years or older.',
+      invalid_birthdate: 'Please enter a valid date of birth (YYYY / MM / DD).',
+      kr_pass_required: 'Mobile PASS verification is required when accessing from Korea.',
+      identity_provider_not_configured: 'Identity verification channel is not configured yet.',
       editName: 'Edit name', saveName: 'Save', cancelName: 'Cancel', nameSaved: 'Display name updated.',
       passkeyTitle: 'Passkeys (Face ID · Touch ID · PIN)',
       passkeyDesc: 'Save a passkey on this device for instant one-tap sign-in next time.',
@@ -124,11 +182,46 @@
   const params = new URLSearchParams(location.search);
   let language = params.get('lang') || (navigator.language.startsWith('ko') ? 'ko' : 'en');
   if (!Object.prototype.hasOwnProperty.call(copy, language)) language = 'en';
-  let state; let challenge; let resendAt = 0; let busy = false; let billingSummary = null;
-  function formatMoney(amount) {
+  let state; let challenge; let resendAt = 0; let busy = false;
+  let billingSummary = null;
+  let catalogProducts = [];
+  let selectedTab = 'subscription';
+  let selectedCurrency = language === 'ko' ? 'KRW' : 'USD';
+  let currencyPicked = false;
+  let termsAccepted = false;
+  let adultConfirmed = false;
+  let portOneSdkPromise = null;
+
+  function formatCredits(amount) {
+    const n = Number(amount || 0).toLocaleString(language === 'ko' ? 'ko-KR' : 'en-US');
+    return language === 'ko' ? `${n} 크레딧` : `${n} Credits`;
+  }
+  function formatPrice(amount, currency) {
+    const cur = String(currency || 'KRW').toUpperCase();
+    if (cur === 'USD') {
+      return `$${(Number(amount || 0) / 100).toFixed(2)}`;
+    }
     const n = Number(amount || 0).toLocaleString(language === 'ko' ? 'ko-KR' : 'en-US');
     return language === 'ko' ? `${n}원` : `₩${n}`;
   }
+  function formatDate(sec) {
+    if (!sec) return '-';
+    return new Date(Number(sec) * 1000).toLocaleDateString(language === 'ko' ? 'ko-KR' : 'en-US');
+  }
+  function loadPortOneSdk() {
+    if (window.PortOne) return Promise.resolve(window.PortOne);
+    if (portOneSdkPromise) return portOneSdkPromise;
+    portOneSdkPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.portone.io/v2/browser-sdk.js';
+      s.async = true;
+      s.onload = () => window.PortOne ? resolve(window.PortOne) : reject(new Error('generic'));
+      s.onerror = () => reject(new Error('generic'));
+      document.head.append(s);
+    });
+    return portOneSdkPromise;
+  }
+
   function renderLinkedProviders() {
     const box = $('linked-providers');
     if (!box) return;
@@ -164,7 +257,7 @@
       name.textContent = pk.deviceName || copy[language].passkeyDefaultName;
       const date = document.createElement('span');
       date.className = 'passkey-date';
-      date.textContent = pk.createdAt ? new Date(pk.createdAt * 1000).toLocaleDateString(language === 'ko' ? 'ko-KR' : 'en-US') : '';
+      date.textContent = pk.createdAt ? formatDate(pk.createdAt) : '';
       meta.append(name, date);
       const del = document.createElement('button');
       del.type = 'button';
@@ -179,30 +272,272 @@
       listEl.append(row);
     }
   }
+
+  async function startTopupCheckout(product) {
+    if (!termsAccepted) throw new Error('terms_consent_required');
+    const idem = `topup_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+    const ord = await api('/api/billing/orders', {
+      sku: product.sku,
+      idempotencyKey: idem,
+      termsAccepted: true,
+      termsVersion: billingSummary.termsVersion,
+      returnUrl: location.href,
+    });
+    if (!ord.checkout) throw new Error('billing_provider_not_configured');
+    const PortOne = await loadPortOneSdk();
+    const res = await PortOne.requestPayment(ord.checkout);
+    if (res && res.code != null) {
+      notice(res.message || copy[language].generic, true);
+      return;
+    }
+    await api('/api/billing/confirm', {
+      orderId: ord.orderId,
+      paymentKey: (res && res.paymentId) || ord.orderId,
+      amount: ord.amount,
+    });
+    await loadBilling();
+    notice(copy[language].topupCompleted);
+  }
+
+  async function startSubscription(product) {
+    if (!termsAccepted) throw new Error('terms_consent_required');
+    const started = await api('/api/billing/subscriptions/start', {
+      sku: product.sku,
+      termsAccepted: true,
+      termsVersion: billingSummary.termsVersion,
+    });
+    const PortOne = await loadPortOneSdk();
+    const res = await PortOne.requestIssueBillingKey(started.billingSession);
+    if (res && res.code != null) {
+      notice(res.message || copy[language].generic, true);
+      return;
+    }
+    if (!res || !res.billingKey) throw new Error('generic');
+    await api('/api/billing/subscriptions/activate', {
+      sku: product.sku,
+      billingKey: res.billingKey,
+      idempotencyKey: `sub_${started.issueId}`,
+      termsAccepted: true,
+      termsVersion: billingSummary.termsVersion,
+    });
+    await loadBilling();
+    notice(copy[language].subActivated);
+  }
+
+  function renderSubscriptions() {
+    const box = $('sub-active-box');
+    if (!box) return;
+    const list = billingSummary && Array.isArray(billingSummary.subscriptions) ? billingSummary.subscriptions : [];
+    const activeSub = list.find(s => s.status === 'active' || s.status === 'past_due');
+    if (!activeSub) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.replaceChildren();
+    const head = document.createElement('div');
+    head.className = 'sub-active-head';
+    const title = document.createElement('span');
+    title.className = 'sub-active-title';
+    title.textContent = `${copy[language].subActiveTitle} · ${language === 'ko' ? activeSub.titleKo : activeSub.titleEn}`;
+    const badge = document.createElement('span');
+    badge.className = 'plan-badge';
+    badge.textContent = activeSub.cancelAtPeriodEnd
+      ? copy[language].subCancelledBadge
+      : (activeSub.status === 'past_due' ? copy[language].subPastDueBadge : copy[language].subActiveBadge);
+    head.append(title, badge);
+
+    const cardLabel = activeSub.cardLast4 ? `${activeSub.cardName || 'Card'} ****${activeSub.cardLast4}` : 'Card';
+    const dateLabel = formatDate(activeSub.cancelAtPeriodEnd ? activeSub.currentPeriodEnd : (activeSub.nextBillingAt || activeSub.currentPeriodEnd));
+    const meta = document.createElement('p');
+    meta.className = 'sub-active-meta';
+    meta.textContent = language === 'ko'
+      ? `${formatPrice(activeSub.amount, activeSub.currency)}/월 · ${cardLabel} · ${activeSub.cancelAtPeriodEnd ? '만료일' : '다음 결제일'}: ${dateLabel}`
+      : `${formatPrice(activeSub.amount, activeSub.currency)}/mo · ${cardLabel} · ${activeSub.cancelAtPeriodEnd ? 'Ends' : 'Next billing'}: ${dateLabel}`;
+
+    const actRow = document.createElement('div');
+    actRow.className = 'sub-active-actions';
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'inline-action-button';
+    if (activeSub.cancelAtPeriodEnd) {
+      toggleBtn.textContent = copy[language].subResumeBtn;
+      toggleBtn.addEventListener('click', () => void action(async () => {
+        await api('/api/billing/subscriptions/resume', { subscriptionId: activeSub.id });
+        await loadBilling();
+        notice(copy[language].subResumed);
+      }));
+    } else {
+      toggleBtn.textContent = copy[language].subCancelBtn;
+      toggleBtn.addEventListener('click', () => void action(async () => {
+        await api('/api/billing/subscriptions/cancel', { subscriptionId: activeSub.id });
+        await loadBilling();
+        notice(copy[language].subCancelled);
+      }));
+    }
+    actRow.append(toggleBtn);
+    box.append(head, meta, actRow);
+    box.hidden = false;
+  }
+
+  function renderPlans() {
+    const listEl = $('billing-plans');
+    const tabSub = $('tab-sub');
+    const tabTopup = $('tab-topup');
+    const curKrw = $('cur-krw');
+    const curUsd = $('cur-usd');
+    const termsBtn = $('billing-terms-btn');
+    if (!listEl || !tabSub || !tabTopup || !curKrw || !curUsd || !termsBtn) return;
+
+    tabSub.setAttribute('aria-pressed', selectedTab === 'subscription' ? 'true' : 'false');
+    tabTopup.setAttribute('aria-pressed', selectedTab === 'credits' ? 'true' : 'false');
+    curKrw.setAttribute('aria-pressed', selectedCurrency === 'KRW' ? 'true' : 'false');
+    curUsd.setAttribute('aria-pressed', selectedCurrency === 'USD' ? 'true' : 'false');
+
+    const checkoutReady = Boolean(billingSummary && (selectedTab === 'subscription' ? billingSummary.billingKeyAvailable : billingSummary.checkoutAvailable));
+    const hasActiveSub = Boolean(billingSummary && Array.isArray(billingSummary.subscriptions) && billingSummary.subscriptions.some(s => s.status === 'active' || s.status === 'past_due'));
+    termsBtn.hidden = !checkoutReady;
+    termsBtn.setAttribute('aria-checked', termsAccepted ? 'true' : 'false');
+
+    const items = catalogProducts.filter(p => p.kind === selectedTab && p.currency === selectedCurrency);
+    listEl.replaceChildren();
+    for (const item of items) {
+      const card = document.createElement('div');
+      card.className = 'plan-card' + (item.featureKey === 'plus' ? ' plan-card--featured' : '');
+      const head = document.createElement('div');
+      head.className = 'plan-head';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'plan-title-wrap';
+      const title = document.createElement('span');
+      title.className = 'plan-title';
+      title.textContent = language === 'ko' ? item.titleKo : item.titleEn;
+      titleWrap.append(title);
+      if (item.featureKey === 'plus') {
+        const pop = document.createElement('span');
+        pop.className = 'plan-badge';
+        pop.textContent = copy[language].popularBadge;
+        titleWrap.append(pop);
+      }
+      const price = document.createElement('span');
+      price.className = 'plan-price';
+      price.textContent = formatPrice(item.amount, item.currency) + (selectedTab === 'subscription' ? (language === 'ko' ? '/월' : '/mo') : '');
+      head.append(titleWrap, price);
+
+      const desc = document.createElement('p');
+      desc.className = 'plan-desc';
+      const turns = Math.floor(Number(item.creditGrant || 0) / 10).toLocaleString(language === 'ko' ? 'ko-KR' : 'en-US');
+      const rawDesc = language === 'ko' ? item.descriptionKo : item.descriptionEn;
+      desc.textContent = `${rawDesc} (${language === 'ko' ? `약 ${turns}턴` : `~${turns} turns`})`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'plan-action';
+      if (!checkoutReady) {
+        btn.disabled = true;
+        btn.textContent = copy[language].checkoutPreparingBtn;
+      } else if (selectedTab === 'subscription' && hasActiveSub) {
+        btn.disabled = true;
+        btn.textContent = copy[language].subActiveBadge;
+      } else {
+        btn.textContent = selectedTab === 'subscription'
+          ? `${formatPrice(item.amount, item.currency)} · ${copy[language].subscribeBtn}`
+          : `${formatPrice(item.amount, item.currency)} · ${copy[language].topupBtn}`;
+        btn.addEventListener('click', () => void action(async () => {
+          if (selectedTab === 'subscription') await startSubscription(item);
+          else await startTopupCheckout(item);
+        }));
+      }
+      card.append(head, desc, btn);
+      listEl.append(card);
+    }
+  }
+
+  function renderAdultCard() {
+    const card = $('adult-card');
+    const statusEl = $('adult-status');
+    const descEl = $('adult-desc');
+    const krBox = $('adult-kr-box');
+    const passBtn = $('adult-pass-btn');
+    const overseasForm = $('adult-overseas-form');
+    const confirmBtn = $('adult-confirm-btn');
+    if (!card || !statusEl || !descEl || !krBox || !passBtn || !overseasForm || !confirmBtn) return;
+    if (!state || !state.user || !billingSummary) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    const adult = billingSummary.adult || {};
+    if (adult.verified) {
+      const label = adult.method === 'portone_pass' ? copy[language].adultVerifiedPass : copy[language].adultVerifiedAge;
+      statusEl.textContent = `${label} (~${formatDate(adult.verifiedUntil)})`;
+      descEl.textContent = '';
+      descEl.hidden = true;
+      krBox.hidden = true;
+      overseasForm.hidden = true;
+      return;
+    }
+    statusEl.textContent = copy[language].adultUnverified;
+    descEl.hidden = false;
+    const isKr = billingSummary.country === 'KR' || (!billingSummary.country && language === 'ko');
+    if (isKr) {
+      krBox.hidden = false;
+      overseasForm.hidden = true;
+      const idReady = Boolean(billingSummary.identityAvailable);
+      passBtn.disabled = !idReady;
+      descEl.textContent = idReady ? copy[language].adultDescKr : copy[language].adultDescKrSoon;
+    } else {
+      krBox.hidden = true;
+      overseasForm.hidden = false;
+      descEl.textContent = copy[language].adultDescGlobal;
+      confirmBtn.setAttribute('aria-checked', adultConfirmed ? 'true' : 'false');
+    }
+  }
+
   function renderBilling() {
     const card = $('billing-card');
     if (!card) return;
-    if (!state || !state.user) { card.hidden = true; return; }
+    if (!state || !state.user) { card.hidden = true; renderAdultCard(); return; }
     card.hidden = false;
     const creditsEl = $('billing-credits');
+    const breakdownEl = $('billing-credits-breakdown');
     const entEl = $('billing-entitlements');
+    const noteEl = $('billing-note');
     const ordersEl = $('billing-orders');
     if (!billingSummary) {
       creditsEl.textContent = '...';
       entEl.textContent = '...';
+      breakdownEl.hidden = true;
       ordersEl.hidden = true;
+      renderAdultCard();
       return;
     }
     const credits = billingSummary.credits;
     if (credits && credits.available) {
-      creditsEl.textContent = credits.exists ? formatMoney(credits.balance) : copy[language].creditsNotJoined;
+      creditsEl.textContent = credits.exists ? formatCredits(credits.balance) : copy[language].creditsNotJoined;
+      if (credits.exists && Number(credits.subscriptionBalance || 0) > 0) {
+        breakdownEl.textContent = language === 'ko'
+          ? `월간 구독 ${formatCredits(credits.subscriptionBalance)} · 영구 보유 ${formatCredits(credits.permanentBalance)}`
+          : `Monthly ${formatCredits(credits.subscriptionBalance)} · Permanent ${formatCredits(credits.permanentBalance)}`;
+        breakdownEl.hidden = false;
+      } else {
+        breakdownEl.hidden = true;
+      }
     } else {
       creditsEl.textContent = copy[language].creditsUnavailable;
+      breakdownEl.hidden = true;
+    }
+    if (noteEl) {
+      noteEl.textContent = billingSummary.isTestUser
+        ? copy[language].billingTestNote
+        : (billingSummary.checkoutAvailable ? copy[language].billingLiveNote : copy[language].billingSoon);
     }
     const ents = Array.isArray(billingSummary.entitlements) ? billingSummary.entitlements : [];
     entEl.textContent = ents.length
       ? ents.map(e => `${e.service_key}:${e.feature_key}`).join(', ')
       : copy[language].noEntitlements;
+    renderSubscriptions();
+    renderPlans();
+    renderAdultCard();
     const orders = Array.isArray(billingSummary.orders) ? billingSummary.orders : [];
     if (orders.length) {
       ordersEl.replaceChildren();
@@ -212,7 +547,7 @@
         const title = document.createElement('span');
         title.textContent = language === 'ko' ? order.titleKo : order.titleEn;
         const meta = document.createElement('span');
-        meta.textContent = `${formatMoney(order.amount)} · ${order.status}`;
+        meta.textContent = `${formatPrice(order.amount, order.currency)} · ${order.status}`;
         row.append(title, meta);
         ordersEl.append(row);
       }
@@ -278,11 +613,20 @@
     location.assign(target.href);
   }
   async function loadBilling() {
-    if (!state || !state.user) { billingSummary = null; renderBilling(); return; }
+    if (!state || !state.user) { billingSummary = null; catalogProducts = []; renderBilling(); return; }
     try {
-      billingSummary = await api('/api/billing/me');
+      const [me, cat] = await Promise.all([
+        api('/api/billing/me'),
+        api('/api/billing/catalog').catch(() => ({ products: [] })),
+      ]);
+      billingSummary = me;
+      catalogProducts = Array.isArray(cat.products) ? cat.products : [];
+      if (!currencyPicked && me && me.defaultCurrency) {
+        selectedCurrency = me.defaultCurrency === 'USD' ? 'USD' : 'KRW';
+      }
     } catch (_err) {
-      billingSummary = { credits: { available: false }, entitlements: [], orders: [] };
+      billingSummary = { credits: { available: false }, entitlements: [], orders: [], subscriptions: [], adult: { verified: false } };
+      catalogProducts = [];
     }
     renderBilling();
   }
@@ -308,6 +652,7 @@
       void loadBilling();
     } else {
       billingSummary = null;
+      catalogProducts = [];
     }
     $('guest').hidden = Boolean(state.user);
     if (state.target) { $('service-name').textContent = state.target.name; $('guest').href = state.target.returnUrl; }
@@ -381,6 +726,7 @@
     await load();
     notice(copy[language].passkeyAdded);
   }
+
   $('language').addEventListener('click', () => { language = language === 'ko' ? 'en' : 'ko'; translate(); });
   $('email-form').addEventListener('submit', event => { event.preventDefault(); void action(send); });
   $('resend').addEventListener('click', () => void action(send));
@@ -393,6 +739,57 @@
   }
   if ($('passkey-login')) $('passkey-login').addEventListener('click', () => void action(passkeySignIn));
   if ($('passkey-add')) $('passkey-add').addEventListener('click', () => void action(passkeyRegister));
+  if ($('tab-sub')) $('tab-sub').addEventListener('click', () => { selectedTab = 'subscription'; renderPlans(); });
+  if ($('tab-topup')) $('tab-topup').addEventListener('click', () => { selectedTab = 'credits'; renderPlans(); });
+  if ($('cur-krw')) $('cur-krw').addEventListener('click', () => { selectedCurrency = 'KRW'; currencyPicked = true; renderPlans(); });
+  if ($('cur-usd')) $('cur-usd').addEventListener('click', () => { selectedCurrency = 'USD'; currencyPicked = true; renderPlans(); });
+  if ($('billing-terms-btn')) {
+    $('billing-terms-btn').addEventListener('click', () => {
+      termsAccepted = !termsAccepted;
+      $('billing-terms-btn').setAttribute('aria-checked', termsAccepted ? 'true' : 'false');
+    });
+  }
+  if ($('adult-confirm-btn')) {
+    $('adult-confirm-btn').addEventListener('click', () => {
+      adultConfirmed = !adultConfirmed;
+      $('adult-confirm-btn').setAttribute('aria-checked', adultConfirmed ? 'true' : 'false');
+    });
+  }
+  if ($('adult-pass-btn')) {
+    $('adult-pass-btn').addEventListener('click', () => void action(async () => {
+      const started = await api('/api/identity/start', {});
+      const PortOne = await loadPortOneSdk();
+      const res = await PortOne.requestIdentityVerification({
+        storeId: started.storeId,
+        channelKey: started.channelKey,
+        identityVerificationId: started.identityVerificationId,
+        customer: started.customer,
+      });
+      if (res && res.code != null) {
+        notice(res.message || copy[language].generic, true);
+        return;
+      }
+      await api('/api/identity/complete', { identityVerificationId: started.identityVerificationId });
+      await loadBilling();
+      notice(copy[language].adultCompleted);
+    }));
+  }
+  if ($('adult-overseas-form')) {
+    $('adult-overseas-form').addEventListener('submit', event => {
+      event.preventDefault();
+      void action(async () => {
+        await api('/api/identity/age-gate', {
+          birthYear: Number($('birth-year').value),
+          birthMonth: Number($('birth-month').value),
+          birthDay: Number($('birth-day').value),
+          confirmedAdult: adultConfirmed,
+          countryHint: language === 'ko' ? 'KR' : 'GLOBAL',
+        });
+        await loadBilling();
+        notice(copy[language].adultCompleted);
+      });
+    });
+  }
   $('edit-name-btn').addEventListener('click', () => {
     $('name-input').value = state && state.user ? state.user.name : '';
     $('name-form').hidden = false;

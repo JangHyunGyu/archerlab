@@ -1,41 +1,54 @@
-# ArcherLab Pre-Payment & Per-Service Monetization Guide
+# ArcherLab Billing, Subscription & PortOne V2 Integration Guide
 
-`archerlab-account`와 `harem-room`은 실제 PG(Toss Payments / PortOne / Stripe 등) 연동 전 필요한 인증·주문·멱등성·이용권·크레딧 브리지·약관 동의 인프라를 모두 갖추고 있습니다.
+`archerlab-account`는 **PortOne V2(KRW 국내카드·간편결제 + USD 해외카드 + PASS 본인인증)** 기반 월간 구독(빌링키), 단건 크레딧 충전, 웹훅 검증, 성인 연령 확인 게이트를 모두 내장하고 있습니다.
 
-## 1. 아키텍처 요약
+## 1. 요금제 및 크레딧 구조 (`0005_subscriptions_and_identity.sql`)
 
-1. **브라우저 ↔ `sessions.archerlab.dev/<service>/_account/*`**:
-   - 모든 등록 서브도메인은 `archerlab-session.js`로 중앙 세션을 동기화하고 `POST /_account/token`으로 단기 JWT(15분, `aud=<service>`)를 발급받습니다.
-   - `window.archerlabAccount.getSessionToken()` 호출 시 메모리에 캐시된 유효 토큰을 반환하며 로그아웃·세션 만료 시 즉시 폐기됩니다.
-2. **서비스 Worker / Pages Function ↔ `archerlab-account#AccountService` (Service Binding)**:
-   - 각 서비스 백엔드 `wrangler.toml` / `wrangler.jsonc`에 아래 바인딩을 추가합니다:
-     ```jsonc
-     { "binding": "ACCOUNT_AUTH", "service": "archerlab-account", "entrypoint": "AccountService" }
-     ```
-   - `auth/sdk/server-verify.js`의 `verifyArcherLabRequest(request, env, '<service>')` 또는 `requireArcherLabEntitlement(request, env, '<service>', '<feature>')`를 호출하면:
-     - JWT 서명(`SESSION_SECRET`) 및 `aud === '<service>'` 검증
-     - D1 `sessions` 테이블에서 중앙 세션 생존 여부 실시간 확인(로그아웃 즉시 차단)
-     - `user_entitlements` 테이블에서 활성 유료 이용권 목록 조회
-3. **주문·웹훅·크레딧 충전 브리지 (`archerlab-account` ↔ `harem-room#BillingService`)**:
-   - `products`: 공용 크레딧(`shared`, `credits_1000`/`5000`/`10000`) 및 서비스별 이용권(`karma_pro_30d`, `golf_pro_30d`, `webtoon_pass_30d` — 유료화 오픈 전 `active=0`)
-   - `billing_orders` + `billing_consents`: 서버 가격 고정, `idempotency_key` 중복 결제 방지, 약관 버전(`2026-12-02`) 동의 이력 저장
-   - `payment_webhook_events`: `(provider, event_id)` 복합 PK로 웹훅 재전송 멱등 처리
-   - `credit_fulfillments` + `harem-room#BillingService`:
-     - `grantPaidCredits(userId, orderId, amount, provider)` → `purchase:<orderId>` 고유 키로 1회만 크레딧 지급
-     - `revokePaidCredits(userId, orderId, amount, reason)` → 미사용 잔액 확인 후 `purchase_refund:<orderId>` 차감(기사용 시 `ALREADY_SPENT` 차단, 음수 전환 방지)
+- **전 언어·전 서비스 공용 재화**: 단위 표기를 `원`/`₩` 대신 `크레딧 / Credits`로 통일해 한국어/영어/일본어 등 모든 언어 페이지에서 1계정 잔액을 그대로 공유합니다.
+- **월간 구독 (매월 리셋 · 30일 자동결제)**:
+  - `sub_starter_krw` (4,900원) / `sub_starter_usd` ($3.99) → 월 **6,800 Credits** + 페르소나 4번 슬롯
+  - `sub_plus_krw` (9,900원) / `sub_plus_usd` ($7.99) → 월 **15,000 Credits** + 전 서비스 Pro 번들(`karma`, `golf`, `webtoon`) + 페르소나 4번 슬롯
+  - `sub_pro_krw` (19,900원) / `sub_pro_usd` ($15.99) → 월 **32,000 Credits** + 전 서비스 Pro 번들 + 페르소나 4·5번 슬롯
+- **단건 충전 (영구 이월)**:
+  - `credits_3000`/`_usd` (3,000원 / $2.49 → 3,000 Credits)
+  - `credits_5000`/`_usd` (5,000원 / $3.99 → 5,300 Credits)
+  - `credits_10000`/`_usd` (10,000원 / $7.99 → 11,000 Credits)
+  - `credits_30000`/`_usd` (30,000원 / $22.99 → 34,500 Credits)
+  - `credits_50000`/`_usd` (50,000원 / $37.99 → 60,000 Credits)
+- **해외 통화 단위**: PortOne V2 ISO 4217 최소 단위 기준에 따라 USD 금액은 센트 정수(`399` = `$3.99`)로 저장·전달합니다.
 
-## 2. 실제 PG 연동 시 남은 3단계 작업
+## 2. 운영 안전 게이트 (`BILLING_MODE` & `BILLING_TEST_ALLOWLIST`)
 
-현재 `BILLING_CHECKOUT_ENABLED = "false"` / `BILLING_PROVIDER = "none"` 상태라 주문 생성 이후 실제 결제 승인·웹훅 엔드포인트는 안전하게 `503`으로 잠겨 있습니다.
+라이브 유저에게 미완성 결제창이 노출되지 않도록 3단계 모드를 지원합니다:
 
-PG 계약을 마친 뒤 아래 3가지만 추가하면 즉시 유료 결제가 열립니다:
+- `BILLING_MODE = "off"` (`BILLING_CHECKOUT_ENABLED = "false"`): 기본 배포 상태. 카탈로그·내 구독·성인인증 UI 틀만 노출되고 결제·충전 호출은 `503`으로 차단됩니다.
+- `BILLING_MODE = "test"` (`BILLING_CHECKOUT_ENABLED = "true"`): **`BILLING_TEST_ALLOWLIST`**(쉼표 구분 소문자 이메일 목록)에 포함된 운영자/PG 심사 계정에서만 PortOne V2 테스트 채널 결제가 동작하며, 일반 유저 화면에서는 계속 준비 중으로 잠깁니다.
+- `BILLING_MODE = "live"` (`BILLING_CHECKOUT_ENABLED = "true"`): 전체 로그인 사용자에게 실결제가 개방됩니다.
 
-1. **`auth/src/payment-adapter.js`에 실 PG 어댑터 구현**:
-   - 예: Toss Payments (`confirmPayment`: `POST https://api.tosspayments.com/v1/payments/confirm`, `verifyWebhook`: 시크릿 서명 검증) 또는 PortOne V2 / Stripe.
-   - `getPaymentAdapter(env)`에서 `env.BILLING_PROVIDER` 분기 추가.
-2. **시크릿 및 환경 변수 활성화 (`auth/wrangler.jsonc`)**:
-   - `npx wrangler secret put PG_SECRET_KEY` / `PG_WEBHOOK_SECRET` 등록
-   - `BILLING_PROVIDER = "toss"` (또는 `"portone"` / `"stripe"`), `BILLING_CHECKOUT_ENABLED = "true"` 변경
-3. **서비스별 유료 상품 활성화 및 체크아웃 UI 연결**:
-   - D1 `archerlab-account`의 `products`에서 개시할 상품 `active = 1` 설정
-   - `account.archerlab.dev/account` 또는 각 서비스 결제 버튼에서 `POST /api/billing/orders` → PG SDK 결제창 호출 → `POST /api/billing/confirm` 연결
+## 3. PortOne V2 테스트 모드 → 실서비스 전환 절차
+
+1. **PortOne V2 콘솔에서 웹훅 URL 등록**:
+   - Endpoint: `https://account.archerlab.dev/api/billing/webhook/portone`
+   - 구독 이벤트: `Transaction.Paid`, `Transaction.Cancelled`, `Transaction.Failed`, `BillingKey.Issued`, `BillingKey.Deleted`
+2. **시크릿 등록 (`D:\workspace\archerlab\auth`에서 실행)**:
+   ```powershell
+   npx wrangler secret put PORTONE_STORE_ID
+   npx wrangler secret put PORTONE_API_SECRET
+   npx wrangler secret put PORTONE_WEBHOOK_SECRET
+   npx wrangler secret put PORTONE_CHANNEL_KEY_KRW
+   npx wrangler secret put PORTONE_CHANNEL_KEY_USD
+   npx wrangler secret put PORTONE_BILLING_CHANNEL_KEY_KRW
+   npx wrangler secret put PORTONE_BILLING_CHANNEL_KEY_USD
+   npx wrangler secret put PORTONE_IDENTITY_CHANNEL_KEY
+   ```
+3. **테스트 모드 활성화 (`auth/wrangler.jsonc`)**:
+   - `BILLING_PROVIDER = "portone"`
+   - `BILLING_CHECKOUT_ENABLED = "true"`
+   - `BILLING_MODE = "test"`
+   - `BILLING_TEST_ALLOWLIST = "owner@gmail.com,pg-reviewer@portone.io"`
+4. **PG 심사 통과 후 라이브 전환**:
+   - PortOne 채널키를 실운영 채널키로 교체하고 `BILLING_MODE = "live"`로 변경 후 `npx wrangler deploy`.
+
+## 4. 후속 연동 체크리스트 (`harem-room`)
+
+월간 구독 크레딧의 매월 리셋 2버킷(구독 버킷 우선 차감 → 영구 버킷 차감)을 위해, `D:\workspace\harem` 작업 트리가 정리되면 `harem-room`의 `BillingService`에 `grantSubscriptionCredits(userId, orderId, amount, periodEndMs, provider)` RPC 및 2버킷 지갑 컬럼을 추가·배포하세요. (`archerlab-account`는 해당 RPC가 배포되기 전까지 구독 충전을 `503 subscription_credits_unavailable`로 안전 차단하며, 기존 단건 충전 `grantPaidCredits`와 100% 호환됩니다.)

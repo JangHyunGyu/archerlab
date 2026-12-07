@@ -132,11 +132,21 @@ test('code and signed-in layouts fit both languages, including long account deta
     await page.locator('#code').fill(otp); await page.locator('#code-form button[type=submit]').click();
     await page.locator('#signed-in').waitFor({ state: 'visible' });
     await page.locator('#billing-card').waitFor({ state: 'visible' });
+    await page.locator('#billing-plans .plan-card').first().waitFor({ state: 'visible' });
     await fixture.db.prepare('UPDATE users SET name=?,email=? WHERE email=?').bind('Alexandria '.repeat(7).trim(), 'a'.repeat(64) + '@' + 'b'.repeat(63) + '.' + 'c'.repeat(63) + '.example', 'long-layout@gmail.com').run();
     await page.reload(); await page.locator('#signed-in').waitFor({ state: 'visible' });
     await page.locator('#billing-card').waitFor({ state: 'visible' });
+    await page.locator('#billing-plans .plan-card').first().waitFor({ state: 'visible' });
     assert.equal(await page.locator('#guest').isVisible(), false);
     await fits('member');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: 'test-results/account-member-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.screenshot({ path: 'test-results/account-member-tablet.png', fullPage: true });
+    await page.locator('#cur-usd').click();
+    await page.locator('#tab-topup').click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: 'test-results/account-member-topup-usd-mobile.png', fullPage: true });
   } finally { await ctx.close(); }
 });
 
@@ -253,7 +263,7 @@ test('mini my-page popover avoids overflow-hidden clipping across all 16 viewpor
     await menu.waitFor({ state: 'visible' });
     await page.waitForFunction(() => {
       const p = document.querySelector('archerlab-account-portal');
-      return p && p.shadowRoot && /3,500원/.test(p.shadowRoot.textContent || '');
+      return p && p.shadowRoot && /3,500\s*크레딧/.test(p.shadowRoot.textContent || '');
     });
 
     for (const [width, height] of sizes) {

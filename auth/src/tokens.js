@@ -72,7 +72,7 @@ export async function verifyServiceToken(secret, db, token, expectedService = ''
   }
   const nowSec = Math.floor(Date.now() / 1000);
   const activeSession = await db.prepare(
-    `SELECT s.user_id, u.email, u.name FROM sessions s
+    `SELECT s.user_id, u.email, u.name, u.adult_verified_until FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.user_id = ? AND s.origin = ? AND s.parent_hash IS NULL
        AND s.expires_at > ? AND substr(s.hash, 1, 24) = ?
@@ -82,6 +82,7 @@ export async function verifyServiceToken(secret, db, token, expectedService = ''
     return { valid: false, reason: 'session_revoked' };
   }
   const entitlements = await getUserEntitlements(db, userId, audience, nowSec);
+  const adultVerified = Boolean(activeSession.adult_verified_until && Number(activeSession.adult_verified_until) > nowSec);
   return {
     valid: true,
     user: {
@@ -91,5 +92,6 @@ export async function verifyServiceToken(secret, db, token, expectedService = ''
     },
     service: audience,
     entitlements,
+    adultVerified,
   };
 }

@@ -66,13 +66,13 @@
   var COPY = {
     ko: {
       signIn: '\ub85c\uadf8\uc778', signedIn: '\ub85c\uadf8\uc778\ub428', checking: '\ud655\uc778 \uc911',
-      account: '\ub0b4 \uacc4\uc815 \u00b7 \uc774\uc6a9\uad8c \u00b7 \ud328\uc2a4\ud0a4',
+      account: '\ub0b4 \uacc4\uc815 \u00b7 \uad6c\ub3c5 \u00b7 \ud06c\ub808\ub527',
       signOut: '\ubaa8\ub4e0 \uc11c\ube44\uc2a4\uc5d0\uc11c \ub85c\uadf8\uc544\uc6c3',
       signOutConfirm: '\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ubaa8\ub4e0 \uc11c\ube44\uc2a4\uc5d0\uc11c \ub85c\uadf8\uc544\uc6c3\ub3fc\uc694',
       edit: '\uc774\ub984 \ubcc0\uacbd', save: '\uc800\uc7a5', cancel: '\ucde8\uc18c',
       nameSaved: '\uc774\ub984\uc744 \ubc14\uaf2c\uc5b4\uc694.', nameError: '1~40\uc790\ub85c \uc785\ub825\ud574 \uc8fc\uc138\uc694.',
-      creditsLabel: '\uacf5\uc6a9 \ud06c\ub808\ub527', passesLabel: '\uc774\uc6a9\uad8c',
-      creditsEmpty: '\ubbf8\uc0dd\uc131 (+1,000\uc6d0)', creditsFail: '\ud655\uc778 \ubd88\uac00',
+      creditsLabel: '\uacf5\uc6a9 \ud06c\ub808\ub527', passesLabel: '\uc774\uc6a9\uad8c', subLabel: '\uc6d4\uac04 \uad6c\ub3c5',
+      creditsUnit: '\ud06c\ub808\ub527', creditsEmpty: '\ubbf8\uc0dd\uc131 (+1,000 \ud06c\ub808\ub527)', creditsFail: '\ud655\uc778 \ubd88\uac00',
       noPasses: '\ud65c\uc131 \uc774\uc6a9\uad8c \uc5c6\uc74c', loading: '\ubd88\ub7ec\uc624\ub294 \uc911...',
       creditsModal: '\ud06c\ub808\ub527 \u00b7 \ucd9c\uc11d\uccb4\ud06c',
       latestOrder: '\ucd5c\uadfc \uacb0\uc81c', home: 'ArcherLab', terms: '\uc720\ub8cc\u00b7\ud658\ubd88', privacy: '\uac1c\uc778\uc815\ubcf4',
@@ -81,13 +81,13 @@
     },
     en: {
       signIn: 'Sign in', signedIn: 'Signed in', checking: 'Checking',
-      account: 'Account \u00b7 Passes \u00b7 Passkeys',
+      account: 'Account \u00b7 Plans \u00b7 Credits',
       signOut: 'Sign out everywhere',
       signOutConfirm: 'Tap again to confirm sign-out everywhere',
       edit: 'Edit', save: 'Save', cancel: 'Cancel',
       nameSaved: 'Display name updated.', nameError: 'Enter 1 to 40 characters.',
-      creditsLabel: 'Shared credits', passesLabel: 'Service passes',
-      creditsEmpty: 'Not created (+\u20a91,000)', creditsFail: 'Unavailable',
+      creditsLabel: 'Shared credits', passesLabel: 'Service passes', subLabel: 'Monthly plan',
+      creditsUnit: 'Credits', creditsEmpty: 'Not created (+1,000 Credits)', creditsFail: 'Unavailable',
       noPasses: 'No active passes', loading: 'Loading...',
       creditsModal: 'Credits & daily check-in',
       latestOrder: 'Latest order', home: 'ArcherLab', terms: 'Paid & refunds', privacy: 'Privacy',
@@ -96,13 +96,13 @@
     },
     ja: {
       signIn: '\u30ed\u30b0\u30a4\u30f3', signedIn: '\u30ed\u30b0\u30a4\u30f3\u4e2d', checking: '\u78ba\u8a8d\u4e2d',
-      account: '\u30a2\u30ab\u30a6\u30f3\u30c8 \u00b7 \u5229\u7528\u6a29 \u00b7 \u30d1\u30b9\u30ad\u30fc',
+      account: '\u30a2\u30ab\u30a6\u30f3\u30c8 \u00b7 \u30d7\u30e9\u30f3 \u00b7 \u30af\u30ec\u30b8\u30c3\u30c8',
       signOut: '\u3059\u3079\u3066\u306e\u30b5\u30fc\u30d3\u30b9\u304b\u3089\u30ed\u30b0\u30a2\u30a6\u30c8',
       signOutConfirm: '\u3082\u3046\u4e00\u5ea6\u62bc\u3059\u3068\u30ed\u30b0\u30a2\u30a6\u30c8\u3057\u307e\u3059',
       edit: '\u5909\u66f4', save: '\u4fdd\u5b58', cancel: '\u53d6\u6d88',
       nameSaved: '\u540d\u524d\u3092\u66f4\u65b0\u3057\u307e\u3057\u305f\u3002', nameError: '1\u301c40\u6587\u5b57\u3067\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
-      creditsLabel: '\u5171\u901a\u30af\u30ec\u30b8\u30c3\u30c8', passesLabel: '\u5229\u7528\u6a29',
-      creditsEmpty: '\u672a\u4f5c\u6210 (+\u20a91,000)', creditsFail: '\u78ba\u8a8d\u4e0d\u53ef',
+      creditsLabel: '\u5171\u901a\u30af\u30ec\u30b8\u30c3\u30c8', passesLabel: '\u5229\u7528\u6a29', subLabel: '\u6708\u984d\u30d7\u30e9\u30f3',
+      creditsUnit: '\u30af\u30ec\u30b8\u30c3\u30c8', creditsEmpty: '\u672a\u4f5c\u6210 (+1,000 \u30af\u30ec\u30b8\u30c3\u30c8)', creditsFail: '\u78ba\u8a8d\u4e0d\u53ef',
       noPasses: '\u6709\u52b9\u306a\u5229\u7528\u6a29\u306a\u3057', loading: '\u8aad\u307f\u8fbc\u307f\u4e2d...',
       creditsModal: '\u30af\u30ec\u30b8\u30c3\u30c8 \u00b7 \u51fa\u5e2d\u78ba\u8a8d',
       latestOrder: '\u6700\u8fd1\u306e\u6ce8\u6587', home: 'ArcherLab', terms: '\u6709\u6599\u30fb\u8fd4\u91d1', privacy: '\u30d7\u30e9\u30a4\u30d0\u30b7\u30fc',
@@ -111,13 +111,13 @@
     },
     es: {
       signIn: 'Iniciar sesi\u00f3n', signedIn: 'Conectado', checking: 'Comprobando',
-      account: 'Cuenta \u00b7 Pases \u00b7 Llaves',
+      account: 'Cuenta \u00b7 Planes \u00b7 Cr\u00e9ditos',
       signOut: 'Cerrar sesi\u00f3n en todo',
       signOutConfirm: 'Pulsa otra vez para cerrar sesi\u00f3n en todo',
       edit: 'Editar', save: 'Guardar', cancel: 'Cancelar',
       nameSaved: 'Nombre actualizado.', nameError: 'Usa entre 1 y 40 caracteres.',
-      creditsLabel: 'Cr\u00e9ditos compartidos', passesLabel: 'Pases de servicio',
-      creditsEmpty: 'Sin crear (+\u20a91,000)', creditsFail: 'No disponible',
+      creditsLabel: 'Cr\u00e9ditos compartidos', passesLabel: 'Pases de servicio', subLabel: 'Plan mensual',
+      creditsUnit: 'Cr\u00e9ditos', creditsEmpty: 'Sin crear (+1,000 Cr\u00e9ditos)', creditsFail: 'No disponible',
       noPasses: 'Sin pases activos', loading: 'Cargando...',
       creditsModal: 'Cr\u00e9ditos y asistencia',
       latestOrder: '\u00daltimo pedido', home: 'ArcherLab', terms: 'Pagos', privacy: 'Privacidad',
@@ -126,13 +126,13 @@
     },
     fr: {
       signIn: 'Connexion', signedIn: 'Connect\u00e9', checking: 'V\u00e9rification',
-      account: 'Compte \u00b7 Pass \u00b7 Cl\u00e9s',
+      account: 'Compte \u00b7 Abonnements \u00b7 Cr\u00e9dits',
       signOut: 'Se d\u00e9connecter partout',
       signOutConfirm: 'Appuyez encore pour tout d\u00e9connecter',
       edit: 'Modifier', save: 'Enregistrer', cancel: 'Annuler',
       nameSaved: 'Nom mis \u00e0 jour.', nameError: 'Entre 1 et 40 caract\u00e8res.',
-      creditsLabel: 'Cr\u00e9dits partag\u00e9s', passesLabel: 'Pass de service',
-      creditsEmpty: 'Non cr\u00e9\u00e9 (+\u20a91,000)', creditsFail: 'Indisponible',
+      creditsLabel: 'Cr\u00e9dits partag\u00e9s', passesLabel: 'Pass de service', subLabel: 'Abonnement',
+      creditsUnit: 'Cr\u00e9dits', creditsEmpty: 'Non cr\u00e9\u00e9 (+1,000 Cr\u00e9dits)', creditsFail: 'Indisponible',
       noPasses: 'Aucun pass actif', loading: 'Chargement...',
       creditsModal: 'Cr\u00e9dits et pr\u00e9sence',
       latestOrder: 'Derni\u00e8re commande', home: 'ArcherLab', terms: 'Conditions', privacy: 'Confidentialit\u00e9',
@@ -141,13 +141,13 @@
     },
     de: {
       signIn: 'Anmelden', signedIn: 'Angemeldet', checking: 'Pr\u00fcfe',
-      account: 'Konto \u00b7 P\u00e4sse \u00b7 Passkeys',
+      account: 'Konto \u00b7 Abos \u00b7 Credits',
       signOut: '\u00dcberall abmelden',
       signOutConfirm: 'Erneut klicken zum Abmelden',
       edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen',
       nameSaved: 'Name aktualisiert.', nameError: '1 bis 40 Zeichen eingeben.',
-      creditsLabel: 'Geteilte Credits', passesLabel: 'Service-P\u00e4sse',
-      creditsEmpty: 'Nicht erstellt (+\u20a91,000)', creditsFail: 'Nicht verf\u00fcgbar',
+      creditsLabel: 'Geteilte Credits', passesLabel: 'Service-P\u00e4sse', subLabel: 'Monatsabo',
+      creditsUnit: 'Credits', creditsEmpty: 'Nicht erstellt (+1,000 Credits)', creditsFail: 'Nicht verf\u00fcgbar',
       noPasses: 'Keine aktiven P\u00e4sse', loading: 'Laden...',
       creditsModal: 'Credits & Check-in',
       latestOrder: 'Letzte Bestellung', home: 'ArcherLab', terms: 'Zahlung', privacy: 'Datenschutz',
@@ -156,13 +156,13 @@
     },
     pt: {
       signIn: 'Entrar', signedIn: 'Conectado', checking: 'Verificando',
-      account: 'Conta \u00b7 Passes \u00b7 Chaves',
+      account: 'Conta \u00b7 Planos \u00b7 Cr\u00e9ditos',
       signOut: 'Sair de tudo',
       signOutConfirm: 'Toque novamente para sair de tudo',
       edit: 'Editar', save: 'Salvar', cancel: 'Cancelar',
       nameSaved: 'Nome atualizado.', nameError: 'Use de 1 a 40 caracteres.',
-      creditsLabel: 'Cr\u00e9ditos compartilhados', passesLabel: 'Passes',
-      creditsEmpty: 'N\u00e3o criado (+\u20a91,000)', creditsFail: 'Indispon\u00edvel',
+      creditsLabel: 'Cr\u00e9ditos compartilhados', passesLabel: 'Passes', subLabel: 'Plano mensal',
+      creditsUnit: 'Cr\u00e9ditos', creditsEmpty: 'N\u00e3o criado (+1,000 Cr\u00e9ditos)', creditsFail: 'Indispon\u00edvel',
       noPasses: 'Sem passes ativos', loading: 'Carregando...',
       creditsModal: 'Cr\u00e9ditos e presen\u00e7a',
       latestOrder: '\u00daltimo pedido', home: 'ArcherLab', terms: 'Termos', privacy: 'Privacidade',
@@ -171,13 +171,13 @@
     },
     zh: {
       signIn: '\u767b\u5f55', signedIn: '\u5df2\u767b\u5f55', checking: '\u68c0\u67e5\u4e2d',
-      account: '\u8d26\u53f7 \u00b7 \u6743\u76ca \u00b7 \u901a\u884c\u5bc6\u94a5',
+      account: '\u8d26\u53f7 \u00b7 \u8ba2\u9605 \u00b7 \u79ef\u5206',
       signOut: '\u9000\u51fa\u6240\u6709\u670d\u52a1',
       signOutConfirm: '\u518d\u6b21\u70b9\u51fb\u5373\u53ef\u9000\u51fa\u6240\u6709\u670d\u52a1',
       edit: '\u4fee\u6539', save: '\u4fdd\u5b58', cancel: '\u53d6\u6d88',
       nameSaved: '\u6635\u79f0\u5df2\u66f4\u65b0\u3002', nameError: '\u8bf7\u8f93\u5165 1~40 \u4e2a\u5b57\u7b26\u3002',
-      creditsLabel: '\u5171\u4eab\u79ef\u5206', passesLabel: '\u670d\u52a1\u6743\u76ca',
-      creditsEmpty: '\u672a\u521b\u5efa (+\u20a91,000)', creditsFail: '\u6682\u65e0\u6570\u636e',
+      creditsLabel: '\u5171\u4eab\u79ef\u5206', passesLabel: '\u670d\u52a1\u6743\u76ca', subLabel: '\u5305\u6708\u8ba2\u9605',
+      creditsUnit: '\u79ef\u5206', creditsEmpty: '\u672a\u521b\u5efa (+1,000 \u79ef\u5206)', creditsFail: '\u6682\u65e0\u6570\u636e',
       noPasses: '\u6682\u65e0\u751f\u6548\u6743\u76ca', loading: '\u52a0\u8f7d\u4e2d...',
       creditsModal: '\u79ef\u5206\u4e0e\u7b7e\u5230',
       latestOrder: '\u6700\u8fd1\u8ba2\u5355', home: 'ArcherLab', terms: '\u4ed8\u8d39\u6761\u6b3e', privacy: '\u9690\u79c1',
@@ -186,13 +186,13 @@
     },
     'zh-tw': {
       signIn: '\u767b\u5165', signedIn: '\u5df2\u767b\u5165', checking: '\u78ba\u8a8d\u4e2d',
-      account: '\u5e33\u865f \u00b7 \u6b0a\u76ca \u00b7 \u901a\u884c\u5bc6\u9470',
+      account: '\u5e33\u865f \u00b7 \u8a02\u95b1 \u00b7 \u9ede\u6578',
       signOut: '\u767b\u51fa\u6240\u6709\u670d\u52d9',
       signOutConfirm: '\u518d\u6b21\u9ede\u64ca\u5373\u53ef\u767b\u51fa\u6240\u6709\u670d\u52d9',
       edit: '\u4fee\u6539', save: '\u5132\u5b58', cancel: '\u53d6\u6d88',
       nameSaved: '\u66b1\u7a31\u5df2\u66f4\u65b0\u3002', nameError: '\u8acb\u8f38\u5165 1~40 \u500b\u5b57\u5143\u3002',
-      creditsLabel: '\u5171\u7528\u9ede\u6578', passesLabel: '\u670d\u52d9\u6b0a\u76ca',
-      creditsEmpty: '\u5c1a\u672a\u5efa\u7acb (+\u20a91,000)', creditsFail: '\u7121\u6cd5\u67e5\u8a62',
+      creditsLabel: '\u5171\u7528\u9ede\u6578', passesLabel: '\u670d\u52d9\u6b0a\u76ca', subLabel: '\u6708\u8cbb\u8a02\u95b1',
+      creditsUnit: '\u9ede\u6578', creditsEmpty: '\u5c1a\u672a\u5efa\u7acb (+1,000 \u9ede\u6578)', creditsFail: '\u7121\u6cd5\u67e5\u8a62',
       noPasses: '\u7121\u751f\u6548\u6b0a\u76ca', loading: '\u8f09\u5165\u4e2d...',
       creditsModal: '\u9ede\u6578\u8207\u7c3d\u5230',
       latestOrder: '\u6700\u8fd1\u8a02\u55ae', home: 'ArcherLab', terms: '\u4ed8\u8cbb\u689d\u6b3e', privacy: '\u96b1\u79c1',
@@ -214,7 +214,15 @@
   function accountLang() {
     return detectLang() === 'ko' ? 'ko' : 'en';
   }
-  function formatMoney(amount) {
+  function formatCredits(amount) {
+    var lang = detectLang();
+    var locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+    var formatted = Number(amount || 0).toLocaleString(locale);
+    return formatted + ' ' + t('creditsUnit');
+  }
+  function formatPrice(amount, currency) {
+    var cur = String(currency || 'KRW').toUpperCase();
+    if (cur === 'USD') return '$' + (Number(amount || 0) / 100).toFixed(2);
     var lang = detectLang();
     var locale = lang === 'ko' ? 'ko-KR' : 'en-US';
     var formatted = Number(amount || 0).toLocaleString(locale);
@@ -696,13 +704,29 @@
     var credValText = t('loading');
     if (billingState && billingState.credits) {
       if (billingState.credits.available) {
-        credValText = billingState.credits.exists ? formatMoney(billingState.credits.balance) : t('creditsEmpty');
+        credValText = billingState.credits.exists ? formatCredits(billingState.credits.balance) : t('creditsEmpty');
       } else {
         credValText = t('creditsFail');
       }
     }
     credRow.appendChild(createEl('strong', 'summary-value', credValText));
     summaryCard.appendChild(credRow);
+
+    if (billingState && Array.isArray(billingState.subscriptions)) {
+      var activeSub = null;
+      for (var si = 0; si < billingState.subscriptions.length; si++) {
+        if (billingState.subscriptions[si].status === 'active' || billingState.subscriptions[si].status === 'past_due') {
+          activeSub = billingState.subscriptions[si];
+          break;
+        }
+      }
+      if (activeSub) {
+        var subRow = createEl('div', 'summary-row');
+        subRow.appendChild(createEl('span', 'summary-label', t('subLabel')));
+        subRow.appendChild(createEl('span', 'summary-value', accountLang() === 'ko' ? activeSub.titleKo : activeSub.titleEn));
+        summaryCard.appendChild(subRow);
+      }
+    }
 
     var passRow = createEl('div', 'summary-row');
     passRow.appendChild(createEl('span', 'summary-label', t('passesLabel')));
@@ -718,7 +742,7 @@
       var ord = billingState.orders[0];
       var ordRow = createEl('div', 'summary-order');
       ordRow.appendChild(createEl('span', '', t('latestOrder') + ': ' + (accountLang() === 'ko' ? ord.titleKo : ord.titleEn)));
-      ordRow.appendChild(createEl('span', '', formatMoney(ord.amount) + ' \u00b7 ' + ord.status));
+      ordRow.appendChild(createEl('span', '', formatPrice(ord.amount, ord.currency) + ' \u00b7 ' + ord.status));
       summaryCard.appendChild(ordRow);
     }
     menuEl.appendChild(summaryCard);
@@ -732,7 +756,7 @@
       actions.appendChild(credBtn);
     }
     var accountLink = createEl('a', 'menu-link', t('account'));
-    accountLink.href = buildAccountUrl('/account');
+    accountLink.href = buildAccountUrl('/account') + '#billing-card';
     accountLink.target = '_top';
     accountLink.setAttribute('data-action', 'manage');
     accountLink.addEventListener('click', function (ev) {

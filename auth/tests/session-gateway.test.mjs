@@ -121,7 +121,8 @@ test('service token issuance, audience isolation, central logout revocation, and
   const cat = await b.json(account + '/api/billing/catalog');
   assert.equal(cat.response.status, 200);
   assert.equal(cat.data.checkoutEnabled, false);
-  assert.ok(cat.data.products.some(p => p.sku === 'credits_1000'));
+  assert.ok(cat.data.products.some(p => p.sku === 'credits_3000'));
+  assert.ok(cat.data.products.some(p => p.sku === 'sub_plus_krw'));
 
   const unauthSummary = await new Browser(fixture.mf, '203.0.113.56').request(account + '/api/billing/me');
   assert.equal(unauthSummary.status, 401);
@@ -133,14 +134,14 @@ test('service token issuance, audience isolation, central logout revocation, and
 
   // Order creation enforces terms consent and idempotency
   const badOrder = await b.request(account + '/api/billing/orders', {
-    csrf: central.data.csrf, sku: 'credits_1000', idempotencyKey: 'idem_missing_terms_1',
-    termsAccepted: false, termsVersion: '2026-12-02'
+    csrf: central.data.csrf, sku: 'credits_3000', idempotencyKey: 'idem_missing_terms_1',
+    termsAccepted: false, termsVersion: '2026-12-07'
   });
   assert.equal(badOrder.status, 400);
 
   const ord1 = await b.json(account + '/api/billing/orders', {
     csrf: central.data.csrf, sku: 'credits_5000', idempotencyKey: 'idem_order_credits_5000',
-    termsAccepted: true, termsVersion: '2026-12-02', returnUrl: 'https://harem.archerlab.dev/'
+    termsAccepted: true, termsVersion: '2026-12-07', returnUrl: 'https://harem.archerlab.dev/'
   });
   assert.equal(ord1.response.status, 200);
   assert.equal(ord1.data.amount, 5000);
@@ -148,14 +149,14 @@ test('service token issuance, audience isolation, central logout revocation, and
 
   const ordReplay = await b.json(account + '/api/billing/orders', {
     csrf: central.data.csrf, sku: 'credits_5000', idempotencyKey: 'idem_order_credits_5000',
-    termsAccepted: true, termsVersion: '2026-12-02'
+    termsAccepted: true, termsVersion: '2026-12-07'
   });
   assert.equal(ordReplay.data.orderId, ord1.data.orderId);
   assert.equal(ordReplay.data.replayed, true);
 
   const ordConflict = await b.request(account + '/api/billing/orders', {
-    csrf: central.data.csrf, sku: 'credits_1000', idempotencyKey: 'idem_order_credits_5000',
-    termsAccepted: true, termsVersion: '2026-12-02'
+    csrf: central.data.csrf, sku: 'credits_3000', idempotencyKey: 'idem_order_credits_5000',
+    termsAccepted: true, termsVersion: '2026-12-07'
   });
   assert.equal(ordConflict.status, 409);
 
@@ -189,7 +190,7 @@ test('service token issuance, audience isolation, central logout revocation, and
     orderId: ord1.data.orderId, provider: 'toss', providerPaymentKey: 'pk_live_001', paidAmount: 5000
   });
   assert.equal(fulfilled.status, 'fulfilled');
-  assert.equal(fixture.mockCredits.get(userId).balance, 6500);
+  assert.equal(fixture.mockCredits.get(userId).balance, 6300);
 
   const w1 = await recordWebhookEvent(fixture.db, { provider: 'toss', eventId: 'evt_1', orderId: ord1.data.orderId, eventType: 'payment.paid', rawBody: '{}' });
   const w2 = await recordWebhookEvent(fixture.db, { provider: 'toss', eventId: 'evt_1', orderId: ord1.data.orderId, eventType: 'payment.paid', rawBody: '{}' });
@@ -200,7 +201,7 @@ test('service token issuance, audience isolation, central logout revocation, and
   await fixture.db.prepare('UPDATE products SET active=1 WHERE sku=?').bind('webtoon_pass_30d').run();
   const entOrd = await b.json(account + '/api/billing/orders', {
     csrf: central.data.csrf, sku: 'webtoon_pass_30d', idempotencyKey: 'idem_ent_webtoon_1',
-    termsAccepted: true, termsVersion: '2026-12-02'
+    termsAccepted: true, termsVersion: '2026-12-07'
   });
   await fulfillPaidOrder(mockCreditsEnv, fixture.db, {
     orderId: entOrd.data.orderId, provider: 'toss', providerPaymentKey: 'pk_ent_1', paidAmount: 3900

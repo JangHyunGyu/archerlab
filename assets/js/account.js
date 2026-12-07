@@ -59,10 +59,10 @@
       signedIn: '로그인됨 · ArcherLab',
       edit: '이름 변경', save: '저장', cancel: '취소',
       nameSaved: '이름을 바꿨어요.', nameError: '1~40자로 입력해 주세요.',
-      creditsLabel: '공용 크레딧', passesLabel: '이용권',
-      creditsEmpty: '미생성 (+1,000원)', creditsFail: '확인 불가',
+      creditsLabel: '공용 크레딧', passesLabel: '이용권', subLabel: '월간 구독',
+      creditsEmpty: '미생성 (+1,000 크레딧)', creditsFail: '확인 불가',
       noPasses: '활성 이용권 없음', loading: '불러오는 중...',
-      account: '내 계정 · 이용권 · 패스키',
+      account: '내 계정 · 구독 · 크레딧',
       signOut: '모든 서비스에서 로그아웃',
       signOutConfirm: '한 번 더 누르면 모든 서비스에서 로그아웃돼요',
       latestOrder: '최근 결제', terms: '유료·환불', privacy: '개인정보', close: '닫기',
@@ -71,10 +71,10 @@
       signedIn: 'Signed in · ArcherLab',
       edit: 'Edit', save: 'Save', cancel: 'Cancel',
       nameSaved: 'Display name updated.', nameError: 'Enter 1 to 40 characters.',
-      creditsLabel: 'Shared credits', passesLabel: 'Service passes',
-      creditsEmpty: 'Not created (+₩1,000)', creditsFail: 'Unavailable',
+      creditsLabel: 'Shared credits', passesLabel: 'Service passes', subLabel: 'Monthly plan',
+      creditsEmpty: 'Not created (+1,000 Credits)', creditsFail: 'Unavailable',
       noPasses: 'No active passes', loading: 'Loading...',
-      account: 'Account · Passes · Passkeys',
+      account: 'Account · Plans · Credits',
       signOut: 'Sign out everywhere',
       signOutConfirm: 'Tap again to confirm sign-out everywhere',
       latestOrder: 'Latest order', terms: 'Paid & refunds', privacy: 'Privacy', close: 'Close',
@@ -133,7 +133,13 @@
       }
     `;
 
-    function formatMoney(amount) {
+    function formatCredits(amount) {
+      const n = Number(amount || 0).toLocaleString(korean ? 'ko-KR' : 'en-US');
+      return korean ? `${n} 크레딧` : `${n} Credits`;
+    }
+    function formatPrice(amount, currency) {
+      const cur = String(currency || 'KRW').toUpperCase();
+      if (cur === 'USD') return `$${(Number(amount || 0) / 100).toFixed(2)}`;
       const n = Number(amount || 0).toLocaleString(korean ? 'ko-KR' : 'en-US');
       return korean ? `${n}원` : `₩${n}`;
     }
@@ -389,11 +395,21 @@
       let credText = copy.loading;
       if (billingState && billingState.credits) {
         credText = billingState.credits.available
-          ? (billingState.credits.exists ? formatMoney(billingState.credits.balance) : copy.creditsEmpty)
+          ? (billingState.credits.exists ? formatCredits(billingState.credits.balance) : copy.creditsEmpty)
           : copy.creditsFail;
       }
       credRow.append(createEl('strong', 'summary-value', credText));
       sumCard.append(credRow);
+
+      if (billingState && Array.isArray(billingState.subscriptions)) {
+        const activeSub = billingState.subscriptions.find(s => s.status === 'active' || s.status === 'past_due');
+        if (activeSub) {
+          const subRow = createEl('div', 'summary-row');
+          subRow.append(createEl('span', 'summary-label', copy.subLabel));
+          subRow.append(createEl('span', 'summary-value', korean ? activeSub.titleKo : activeSub.titleEn));
+          sumCard.append(subRow);
+        }
+      }
 
       const passRow = createEl('div', 'summary-row');
       passRow.append(createEl('span', 'summary-label', copy.passesLabel));
@@ -409,14 +425,14 @@
         const ord = billingState.orders[0];
         const ordRow = createEl('div', 'summary-order');
         ordRow.append(createEl('span', '', `${copy.latestOrder}: ${korean ? ord.titleKo : ord.titleEn}`));
-        ordRow.append(createEl('span', '', `${formatMoney(ord.amount)} · ${ord.status}`));
+        ordRow.append(createEl('span', '', `${formatPrice(ord.amount, ord.currency)} · ${ord.status}`));
         sumCard.append(ordRow);
       }
       menuEl.append(sumCard);
 
       const actions = createEl('div', 'menu-actions');
       const accLink = createEl('a', 'menu-link', copy.account);
-      accLink.href = link.href;
+      accLink.href = `${link.href}#billing-card`;
       accLink.setAttribute('data-action', 'manage');
       const outBtn = createEl('button', 'menu-btn menu-btn--logout', logoutConfirm ? copy.signOutConfirm : copy.signOut);
       outBtn.type = 'button';

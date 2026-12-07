@@ -173,3 +173,71 @@ export function json(body, status = 200) {
 }
 /** @param {string} location */
 export function redirect(location) { return new Response(null, { status: 303, headers: { Location: location } }); }
+
+/** @param {Uint8Array} bytes */
+function toB64u(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+/** @param {string} str */
+function fromB64u(str) {
+  const pad = '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(str.replaceAll('-', '+').replaceAll('_', '/') + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** @param {string} secret */
+async function billingAesKey(secret) {
+  if (!secret || secret.length < 32) throw new HttpError(503, 'setup_required');
+  const raw = await crypto.subtle.digest('SHA-256', encoder.encode(`${secret}|billing-key-v1`));
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+/**
+ * 빌링키 등 민감 결제 토큰을 AES-GCM으로 암호화
+ * @param {string} secret
+ * @param {string} plaintext
+ */
+export async function encryptSecret(secret, plaintext) {
+  const aesKey = await billingAesKey(secret);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, encoder.encode(plaintext)));
+  return `v1:${toB64u(iv)}:${toB64u(encrypted)}`;
+}
+
+/**
+ * 암호화된 결제 토큰 복호화
+ * @param {string} secret
+ * @param {string} encoded
+ */
+export async function decryptSecret(secret, encoded) {
+  const parts = String(encoded || '').split(':');
+  if (parts.length !== 3 || parts[0] !== 'v1' || !parts[1] || !parts[2]) {
+    throw new HttpError(500, 'billing_key_decrypt_failed');
+  }
+  try {
+    const aesKey = await billingAesKey(secret);
+    const iv = fromB64u(parts[1]);
+    const data = fromB64u(parts[2]);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, data);
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(plain);
+  } catch {
+    throw new HttpError(500, 'billing_key_decrypt_failed');
+  }
+}
+
+/**
+ * 바이트 배열 상수시간 비교
+ * @param {Uint8Array} a
+ * @param {Uint8Array} b
+ */
+export function timingSafeEqualBytes(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array) || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
