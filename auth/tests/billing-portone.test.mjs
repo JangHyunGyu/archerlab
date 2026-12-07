@@ -84,7 +84,7 @@ before(async () => {
       BILLING_PROVIDER: 'portone',
       BILLING_CHECKOUT_ENABLED: 'true',
       BILLING_MODE: 'test',
-      BILLING_TEST_ALLOWLIST: 'tester@gmail.com',
+      BILLING_TEST_ALLOWLIST: 'tester@gmail.com,overseas-member@gmail.com',
       PORTONE_STORE_ID: 'store-test-001',
       PORTONE_CHANNEL_KEY_KRW: 'ch-krw-001',
       PORTONE_CHANNEL_KEY_USD: 'ch-usd-001',
@@ -158,6 +158,16 @@ test('test mode allowlist isolates PortOne checkout to allowlisted accounts only
     termsVersion: '2026-12-07',
   });
   assert.equal(subStart.status, 503);
+
+  const ordinaryAgeGate = await ordinary.json(account + '/api/identity/age-gate', {
+    csrf: ordSt.csrf,
+    birthYear: 1999,
+    birthMonth: 6,
+    birthDay: 15,
+    confirmedAdult: true,
+  }, { headers: { 'CF-IPCountry': 'US' } });
+  assert.equal(ordinaryAgeGate.response.status, 503);
+  assert.equal(ordinaryAgeGate.data.error, 'identity_provider_not_configured');
 
   const accessLive = resolveBillingAccess({
     BILLING_PROVIDER: 'portone',

@@ -32,7 +32,7 @@
       request_expired: '로그인 요청이 만료됐어요. 이용하던 서비스에서 다시 로그인해 주세요.',
       generic: '연결을 확인한 뒤 다시 시도해 주세요.', loggedOut: '연결된 서비스에서 로그아웃했어요.',
       creditsLabel: '공용 크레딧 (전 언어 · 전 서비스)', entitlementsLabel: '서비스 이용권',
-      billingSoon: 'PG 정기결제 심사 준비 중이에요. 로그인한 계정은 모든 ArcherLab 서비스와 연동돼요.',
+      billingSoon: '로그인한 계정은 모든 ArcherLab 서비스와 연동돼요.',
       billingTestNote: '테스트 결제 모드가 활성화되어 있어요. 허용된 테스트 계정에서만 결제가 진행돼요.',
       billingLiveNote: '월간 구독은 매월 자동 결제 후 크레딧이 새로 지급(리셋)되며, 단건 충전 크레딧은 영구 이월돼요.',
       paidTerms: '유료서비스 · 환불 안내', sitePrivacy: '개인정보처리방침',
@@ -102,7 +102,7 @@
       request_expired: 'This request has expired. Start sign-in again from your service.',
       generic: 'Check your connection and try again.', loggedOut: 'You are signed out of the connected services.',
       creditsLabel: 'Shared credits (All languages · All apps)', entitlementsLabel: 'Service passes',
-      billingSoon: 'PG billing integration is in review. Your signed-in account works across all ArcherLab services.',
+      billingSoon: 'Your signed-in account works across all ArcherLab services.',
       billingTestNote: 'Test checkout mode is active for allowlisted test accounts.',
       billingLiveNote: 'Monthly plan credits reset each billing cycle. Top-up credits never expire across languages.',
       paidTerms: 'Paid service & refund policy', sitePrivacy: 'Privacy policy',
@@ -381,6 +381,7 @@
   }
 
   function renderPlans() {
+    const controlsEl = $('billing-controls');
     const listEl = $('billing-plans');
     const tabSub = $('tab-sub');
     const tabTopup = $('tab-topup');
@@ -388,6 +389,17 @@
     const curUsd = $('cur-usd');
     const termsBtn = $('billing-terms-btn');
     if (!listEl || !tabSub || !tabTopup || !curKrw || !curUsd || !termsBtn) return;
+
+    const storeVisible = Boolean(billingSummary && (billingSummary.checkoutAvailable || billingSummary.billingKeyAvailable || billingSummary.isTestUser));
+    if (!storeVisible) {
+      if (controlsEl) controlsEl.hidden = true;
+      listEl.hidden = true;
+      listEl.replaceChildren();
+      termsBtn.hidden = true;
+      return;
+    }
+    if (controlsEl) controlsEl.hidden = false;
+    listEl.hidden = false;
 
     tabSub.setAttribute('aria-pressed', selectedTab === 'subscription' ? 'true' : 'false');
     tabTopup.setAttribute('aria-pressed', selectedTab === 'credits' ? 'true' : 'false');
@@ -465,8 +477,13 @@
       card.hidden = true;
       return;
     }
-    card.hidden = false;
     const adult = billingSummary.adult || {};
+    const adultVisible = Boolean(billingSummary.adultGateEnforced || billingSummary.identityAvailable || billingSummary.isTestUser || adult.verified);
+    if (!adultVisible) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
     if (adult.verified) {
       const label = adult.method === 'portone_pass' ? copy[language].adultVerifiedPass : copy[language].adultVerifiedAge;
       statusEl.textContent = `${label} (~${formatDate(adult.verifiedUntil)})`;
@@ -529,7 +546,7 @@
     if (noteEl) {
       noteEl.textContent = billingSummary.isTestUser
         ? copy[language].billingTestNote
-        : (billingSummary.checkoutAvailable ? copy[language].billingLiveNote : copy[language].billingSoon);
+        : ((billingSummary.checkoutAvailable || billingSummary.billingKeyAvailable) ? copy[language].billingLiveNote : copy[language].billingSoon);
     }
     const ents = Array.isArray(billingSummary.entitlements) ? billingSummary.entitlements : [];
     entEl.textContent = ents.length

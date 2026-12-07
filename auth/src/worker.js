@@ -817,6 +817,10 @@ class Account {
     if (this.request.method === 'POST' && central && path === '/api/identity/age-gate') {
       const body = await this.body(); const session = /** @type {Session|null} */ (await this.session());
       if (!session) throw new HttpError(401, 'login_required');
+      const access = resolveBillingAccess(this.env, String(session.email || ''));
+      if (String(this.env.ADULT_GATE_ENFORCED || '') !== 'true' && access.mode !== 'live' && !access.isTestUser) {
+        throw new HttpError(503, 'identity_provider_not_configured');
+      }
       await this.limit(`age-gate:${session.user_id}`, 10, 600);
       return json(await completeOverseasAgeGate(this.db, {
         userId: session.user_id,

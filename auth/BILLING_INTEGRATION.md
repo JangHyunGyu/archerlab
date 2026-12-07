@@ -21,8 +21,8 @@
 
 라이브 유저에게 미완성 결제창이 노출되지 않도록 3단계 모드를 지원합니다:
 
-- `BILLING_MODE = "off"` (`BILLING_CHECKOUT_ENABLED = "false"`): 기본 배포 상태. 카탈로그·내 구독·성인인증 UI 틀만 노출되고 결제·충전 호출은 `503`으로 차단됩니다.
-- `BILLING_MODE = "test"` (`BILLING_CHECKOUT_ENABLED = "true"`): **`BILLING_TEST_ALLOWLIST`**(쉼표 구분 소문자 이메일 목록)에 포함된 운영자/PG 심사 계정에서만 PortOne V2 테스트 채널 결제가 동작하며, 일반 유저 화면에서는 계속 준비 중으로 잠깁니다.
+- `BILLING_MODE = "off"` (`BILLING_CHECKOUT_ENABLED = "false"`): 기본 배포 상태. 기존 계정/공용 크레딧 잔액 표시와 약관/개인정보 링크만 노출되며, 구독/충전 요금제 카드·결제 준비 중 버튼·성인 연령 확인 UI는 일반 사용자 화면에서 **완전 비노출**되고 API 호출도 `503`으로 차단됩니다.
+- `BILLING_MODE = "test"` (`BILLING_CHECKOUT_ENABLED = "true"`): **`BILLING_TEST_ALLOWLIST`**(쉼표 구분 소문자 이메일 목록)에 포함된 운영자/PG 심사 계정에서만 구독/충전 UI, PortOne V2 테스트 결제, PASS/성인인증 게이트가 노출·동작하며, 일반 라이브 사용자 화면에는 여전히 노출되지 않습니다.
 - `BILLING_MODE = "live"` (`BILLING_CHECKOUT_ENABLED = "true"`): 전체 로그인 사용자에게 실결제가 개방됩니다.
 
 ## 3. PortOne V2 테스트 모드 → 실서비스 전환 절차
@@ -49,6 +49,6 @@
 4. **PG 심사 통과 후 라이브 전환**:
    - PortOne 채널키를 실운영 채널키로 교체하고 `BILLING_MODE = "live"`로 변경 후 `npx wrangler deploy`.
 
-## 4. 후속 연동 체크리스트 (`harem-room`)
+## 4. `harem-room` 2버킷 구독 지갑 연동 상태 (배포 완료)
 
-월간 구독 크레딧의 매월 리셋 2버킷(구독 버킷 우선 차감 → 영구 버킷 차감)을 위해, `D:\workspace\harem` 작업 트리가 정리되면 `harem-room`의 `BillingService`에 `grantSubscriptionCredits(userId, orderId, amount, periodEndMs, provider)` RPC 및 2버킷 지갑 컬럼을 추가·배포하세요. (`archerlab-account`는 해당 RPC가 배포되기 전까지 구독 충전을 `503 subscription_credits_unavailable`로 안전 차단하며, 기존 단건 충전 `grantPaidCredits`와 100% 호환됩니다.)
+`D:\workspace\harem`의 `harem-room` (`0019_subscription_credit_bucket.sql`)에 `BillingService.grantSubscriptionCredits(userId, orderId, amount, periodEndMs, provider)` RPC 및 구독 우선 차감/영구 차감 2버킷 지갑이 배포되어 있으며, `subscription_balance=0` 기본값으로 기존 단건 충전(`grantPaidCredits`) 및 일반 사용자 플레이와 100% 호환됩니다.

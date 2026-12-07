@@ -62,7 +62,8 @@
       creditsLabel: '공용 크레딧', passesLabel: '이용권', subLabel: '월간 구독',
       creditsEmpty: '미생성 (+1,000 크레딧)', creditsFail: '확인 불가',
       noPasses: '활성 이용권 없음', loading: '불러오는 중...',
-      account: '내 계정 · 구독 · 크레딧',
+      account: '내 계정 · 이용권 · 패스키',
+      accountBilling: '내 계정 · 구독 · 크레딧',
       signOut: '모든 서비스에서 로그아웃',
       signOutConfirm: '한 번 더 누르면 모든 서비스에서 로그아웃돼요',
       latestOrder: '최근 결제', terms: '유료·환불', privacy: '개인정보', close: '닫기',
@@ -74,7 +75,8 @@
       creditsLabel: 'Shared credits', passesLabel: 'Service passes', subLabel: 'Monthly plan',
       creditsEmpty: 'Not created (+1,000 Credits)', creditsFail: 'Unavailable',
       noPasses: 'No active passes', loading: 'Loading...',
-      account: 'Account · Plans · Credits',
+      account: 'Account · Passes · Passkeys',
+      accountBilling: 'Account · Plans · Credits',
       signOut: 'Sign out everywhere',
       signOutConfirm: 'Tap again to confirm sign-out everywhere',
       latestOrder: 'Latest order', terms: 'Paid & refunds', privacy: 'Privacy', close: 'Close',
@@ -431,8 +433,9 @@
       menuEl.append(sumCard);
 
       const actions = createEl('div', 'menu-actions');
-      const accLink = createEl('a', 'menu-link', copy.account);
-      accLink.href = `${link.href}#billing-card`;
+      const billingOpen = Boolean(billingState && (billingState.checkoutAvailable || billingState.billingKeyAvailable || billingState.isTestUser));
+      const accLink = createEl('a', 'menu-link', billingOpen ? copy.accountBilling : copy.account);
+      accLink.href = billingOpen ? `${link.href}#billing-card` : link.href;
       accLink.setAttribute('data-action', 'manage');
       const outBtn = createEl('button', 'menu-btn menu-btn--logout', logoutConfirm ? copy.signOutConfirm : copy.signOut);
       outBtn.type = 'button';

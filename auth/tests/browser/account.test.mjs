@@ -13,7 +13,7 @@ before(async () => {
 });
 after(async () => { await engine?.close(); await fixture?.close(); });
 
-async function context(options = {}, issuedCookies = []) {
+async function context(options = {}, issuedCookies = [], mf = fixture.mf) {
   const context = await engine.newContext({ locale: 'ko-KR', ...options });
   await context.route('**/*', async route => {
     const request = route.request();
@@ -23,7 +23,7 @@ async function context(options = {}, issuedCookies = []) {
       // the browser's host-scoped jar because this request never reaches its network stack.
       headers.cookie = (await context.cookies(request.url())).map(value => `${value.name}=${value.value}`).join('; ');
     }
-    const response = await fixture.mf.dispatchFetch(request.url(), { method: request.method(), headers,
+    const response = await mf.dispatchFetch(request.url(), { method: request.method(), headers,
       ...(request.postDataBuffer() ? { body: request.postDataBuffer() } : {}), redirect: 'manual' });
     const outputHeaders = Object.fromEntries(response.headers);
     const cookies = response.headers.getSetCookie(); issuedCookies.push(...cookies);
@@ -132,21 +132,23 @@ test('code and signed-in layouts fit both languages, including long account deta
     await page.locator('#code').fill(otp); await page.locator('#code-form button[type=submit]').click();
     await page.locator('#signed-in').waitFor({ state: 'visible' });
     await page.locator('#billing-card').waitFor({ state: 'visible' });
-    await page.locator('#billing-plans .plan-card').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#billing-controls').isVisible(), false);
+    assert.equal(await page.locator('#billing-plans').isVisible(), false);
+    assert.equal(await page.locator('#billing-terms-btn').isVisible(), false);
+    assert.equal(await page.locator('#adult-card').isVisible(), false);
     await fixture.db.prepare('UPDATE users SET name=?,email=? WHERE email=?').bind('Alexandria '.repeat(7).trim(), 'a'.repeat(64) + '@' + 'b'.repeat(63) + '.' + 'c'.repeat(63) + '.example', 'long-layout@gmail.com').run();
     await page.reload(); await page.locator('#signed-in').waitFor({ state: 'visible' });
     await page.locator('#billing-card').waitFor({ state: 'visible' });
-    await page.locator('#billing-plans .plan-card').first().waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#billing-controls').isVisible(), false);
+    assert.equal(await page.locator('#billing-plans').isVisible(), false);
+    assert.equal(await page.locator('#billing-terms-btn').isVisible(), false);
+    assert.equal(await page.locator('#adult-card').isVisible(), false);
     assert.equal(await page.locator('#guest').isVisible(), false);
     await fits('member');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({ path: 'test-results/account-member-desktop.png', fullPage: true });
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.screenshot({ path: 'test-results/account-member-tablet.png', fullPage: true });
-    await page.locator('#cur-usd').click();
-    await page.locator('#tab-topup').click();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.screenshot({ path: 'test-results/account-member-topup-usd-mobile.png', fullPage: true });
   } finally { await ctx.close(); }
 });
 
@@ -295,5 +297,84 @@ test('mini my-page popover avoids overflow-hidden clipping across all 16 viewpor
     assert.match(await badge.locator('.trigger').textContent(), /테스터닉네임/);
   } finally {
     await ctx.close();
+  }
+});
+
+test('test mode exposes billing plans and adult verification only to allowlisted testers across all 16 viewports', async () => {
+  const testFx = await harness({
+    bindings: {
+      BILLING_PROVIDER: 'portone',
+      BILLING_CHECKOUT_ENABLED: 'true',
+      BILLING_MODE: 'test',
+      BILLING_TEST_ALLOWLIST: 'tester@gmail.com',
+      PORTONE_STORE_ID: 'store-test',
+      PORTONE_CHANNEL_KEY_KRW: 'ch-krw',
+      PORTONE_CHANNEL_KEY_USD: 'ch-usd',
+      PORTONE_BILLING_CHANNEL_KEY_KRW: 'ch-b-krw',
+      PORTONE_BILLING_CHANNEL_KEY_USD: 'ch-b-usd',
+      PORTONE_IDENTITY_CHANNEL_KEY: 'ch-idv',
+      PORTONE_API_SECRET: 'sec',
+    },
+  });
+  const sizes = [[280, 653], [320, 568], [360, 800], [390, 844], [430, 932], [568, 320], [844, 390], [390, 420], [768, 1024], [820, 1180], [1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]];
+  const ordCtx = await context({}, [], testFx.mf);
+  const testCtx = await context({}, [], testFx.mf);
+  try {
+    // Ordinary live user still sees zero billing/adult cards even in BILLING_MODE=test
+    const ordPage = await ordCtx.newPage();
+    await ordPage.goto(account + '/account?lang=ko');
+    await ordPage.locator('#email').fill('ordinary-live@gmail.com');
+    await ordPage.locator('#send').click();
+    await ordPage.locator('#code').waitFor({ state: 'visible' });
+    const ordOtp = testFx.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+    await ordPage.locator('#code').fill(ordOtp);
+    await ordPage.locator('#code-form button[type=submit]').click();
+    await ordPage.locator('#signed-in').waitFor({ state: 'visible' });
+    await ordPage.locator('#billing-card').waitFor({ state: 'visible' });
+    assert.equal(await ordPage.locator('#billing-controls').isVisible(), false);
+    assert.equal(await ordPage.locator('#billing-plans').isVisible(), false);
+    assert.equal(await ordPage.locator('#billing-terms-btn').isVisible(), false);
+    assert.equal(await ordPage.locator('#adult-card').isVisible(), false);
+
+    // Allowlisted tester sees full subscription/top-up plans and adult verification across 16 viewports
+    const page = await testCtx.newPage();
+    await page.goto(account + '/account?lang=ko');
+    await page.locator('#email').fill('tester@gmail.com');
+    await page.locator('#send').click();
+    await page.locator('#code').waitFor({ state: 'visible' });
+    const otp = testFx.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+    await page.locator('#code').fill(otp);
+    await page.locator('#code-form button[type=submit]').click();
+    await page.locator('#signed-in').waitFor({ state: 'visible' });
+    await page.locator('#billing-controls').waitFor({ state: 'visible' });
+    await page.locator('#billing-plans .plan-card').first().waitFor({ state: 'visible' });
+    await page.locator('#billing-terms-btn').waitFor({ state: 'visible' });
+    await page.locator('#adult-card').waitFor({ state: 'visible' });
+
+    for (const lang of ['ko', 'en']) {
+      if (await page.locator('html').getAttribute('lang') !== lang) await page.locator('#language').click();
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `tester ${lang} ${width}x${height}: overflow`);
+        const controls = await page.locator('button:visible, input:visible, a:visible').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return { id: e.id, left: r.left, right: r.right, height: r.height }; }));
+        assert.ok(controls.every(r => r.left >= 0 && r.right <= width && r.height >= 44), `tester ${lang} ${width}x${height}: controls fit`);
+      }
+      if (lang === 'ko') {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.screenshot({ path: 'test-results/account-tester-ko.png', fullPage: true });
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: 'test-results/account-tester-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.screenshot({ path: 'test-results/account-tester-tablet.png', fullPage: true });
+    await page.locator('#cur-usd').click();
+    await page.locator('#tab-topup').click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: 'test-results/account-tester-topup-usd-mobile.png', fullPage: true });
+  } finally {
+    await ordCtx.close();
+    await testCtx.close();
+    await testFx.close();
   }
 });

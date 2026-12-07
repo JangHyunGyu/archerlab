@@ -66,7 +66,8 @@
   var COPY = {
     ko: {
       signIn: '\ub85c\uadf8\uc778', signedIn: '\ub85c\uadf8\uc778\ub428', checking: '\ud655\uc778 \uc911',
-      account: '\ub0b4 \uacc4\uc815 \u00b7 \uad6c\ub3c5 \u00b7 \ud06c\ub808\ub527',
+      account: '\ub0b4 \uacc4\uc815 \u00b7 \uc774\uc6a9\uad8c \u00b7 \ud328\uc2a4\ud0a4',
+      accountBilling: '\ub0b4 \uacc4\uc815 \u00b7 \uad6c\ub3c5 \u00b7 \ud06c\ub808\ub527',
       signOut: '\ubaa8\ub4e0 \uc11c\ube44\uc2a4\uc5d0\uc11c \ub85c\uadf8\uc544\uc6c3',
       signOutConfirm: '\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ubaa8\ub4e0 \uc11c\ube44\uc2a4\uc5d0\uc11c \ub85c\uadf8\uc544\uc6c3\ub3fc\uc694',
       edit: '\uc774\ub984 \ubcc0\uacbd', save: '\uc800\uc7a5', cancel: '\ucde8\uc18c',
@@ -81,7 +82,8 @@
     },
     en: {
       signIn: 'Sign in', signedIn: 'Signed in', checking: 'Checking',
-      account: 'Account \u00b7 Plans \u00b7 Credits',
+      account: 'Account \u00b7 Passes \u00b7 Passkeys',
+      accountBilling: 'Account \u00b7 Plans \u00b7 Credits',
       signOut: 'Sign out everywhere',
       signOutConfirm: 'Tap again to confirm sign-out everywhere',
       edit: 'Edit', save: 'Save', cancel: 'Cancel',
@@ -96,7 +98,8 @@
     },
     ja: {
       signIn: '\u30ed\u30b0\u30a4\u30f3', signedIn: '\u30ed\u30b0\u30a4\u30f3\u4e2d', checking: '\u78ba\u8a8d\u4e2d',
-      account: '\u30a2\u30ab\u30a6\u30f3\u30c8 \u00b7 \u30d7\u30e9\u30f3 \u00b7 \u30af\u30ec\u30b8\u30c3\u30c8',
+      account: '\u30a2\u30ab\u30a6\u30f3\u30c8 \u00b7 \u5229\u7528\u6a29 \u00b7 \u30d1\u30b9\u30ad\u30fc',
+      accountBilling: '\u30a2\u30ab\u30a6\u30f3\u30c8 \u00b7 \u30d7\u30e9\u30f3 \u00b7 \u30af\u30ec\u30b8\u30c3\u30c8',
       signOut: '\u3059\u3079\u3066\u306e\u30b5\u30fc\u30d3\u30b9\u304b\u3089\u30ed\u30b0\u30a2\u30a6\u30c8',
       signOutConfirm: '\u3082\u3046\u4e00\u5ea6\u62bc\u3059\u3068\u30ed\u30b0\u30a2\u30a6\u30c8\u3057\u307e\u3059',
       edit: '\u5909\u66f4', save: '\u4fdd\u5b58', cancel: '\u53d6\u6d88',
@@ -111,7 +114,8 @@
     },
     es: {
       signIn: 'Iniciar sesi\u00f3n', signedIn: 'Conectado', checking: 'Comprobando',
-      account: 'Cuenta \u00b7 Planes \u00b7 Cr\u00e9ditos',
+      account: 'Cuenta \u00b7 Pases \u00b7 Llaves',
+      accountBilling: 'Cuenta \u00b7 Planes \u00b7 Cr\u00e9ditos',
       signOut: 'Cerrar sesi\u00f3n en todo',
       signOutConfirm: 'Pulsa otra vez para cerrar sesi\u00f3n en todo',
       edit: 'Editar', save: 'Guardar', cancel: 'Cancelar',
@@ -126,7 +130,8 @@
     },
     fr: {
       signIn: 'Connexion', signedIn: 'Connect\u00e9', checking: 'V\u00e9rification',
-      account: 'Compte \u00b7 Abonnements \u00b7 Cr\u00e9dits',
+      account: 'Compte \u00b7 Pass \u00b7 Cl\u00e9s',
+      accountBilling: 'Compte \u00b7 Abonnements \u00b7 Cr\u00e9dits',
       signOut: 'Se d\u00e9connecter partout',
       signOutConfirm: 'Appuyez encore pour tout d\u00e9connecter',
       edit: 'Modifier', save: 'Enregistrer', cancel: 'Annuler',
@@ -141,7 +146,8 @@
     },
     de: {
       signIn: 'Anmelden', signedIn: 'Angemeldet', checking: 'Pr\u00fcfe',
-      account: 'Konto \u00b7 Abos \u00b7 Credits',
+      account: 'Konto \u00b7 P\u00e4sse \u00b7 Passkeys',
+      accountBilling: 'Konto \u00b7 Abos \u00b7 Credits',
       signOut: '\u00dcberall abmelden',
       signOutConfirm: 'Erneut klicken zum Abmelden',
       edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen',
@@ -156,7 +162,8 @@
     },
     pt: {
       signIn: 'Entrar', signedIn: 'Conectado', checking: 'Verificando',
-      account: 'Conta \u00b7 Planos \u00b7 Cr\u00e9ditos',
+      account: 'Conta \u00b7 Passes \u00b7 Chaves',
+      accountBilling: 'Conta \u00b7 Planos \u00b7 Cr\u00e9ditos',
       signOut: 'Sair de tudo',
       signOutConfirm: 'Toque novamente para sair de tudo',
       edit: 'Editar', save: 'Salvar', cancel: 'Cancelar',
@@ -171,7 +178,8 @@
     },
     zh: {
       signIn: '\u767b\u5f55', signedIn: '\u5df2\u767b\u5f55', checking: '\u68c0\u67e5\u4e2d',
-      account: '\u8d26\u53f7 \u00b7 \u8ba2\u9605 \u00b7 \u79ef\u5206',
+      account: '\u8d26\u53f7 \u00b7 \u6743\u76ca \u00b7 \u901a\u884c\u5bc6\u94a5',
+      accountBilling: '\u8d26\u53f7 \u00b7 \u8ba2\u9605 \u00b7 \u79ef\u5206',
       signOut: '\u9000\u51fa\u6240\u6709\u670d\u52a1',
       signOutConfirm: '\u518d\u6b21\u70b9\u51fb\u5373\u53ef\u9000\u51fa\u6240\u6709\u670d\u52a1',
       edit: '\u4fee\u6539', save: '\u4fdd\u5b58', cancel: '\u53d6\u6d88',
@@ -186,7 +194,8 @@
     },
     'zh-tw': {
       signIn: '\u767b\u5165', signedIn: '\u5df2\u767b\u5165', checking: '\u78ba\u8a8d\u4e2d',
-      account: '\u5e33\u865f \u00b7 \u8a02\u95b1 \u00b7 \u9ede\u6578',
+      account: '\u5e33\u865f \u00b7 \u6b0a\u76ca \u00b7 \u901a\u884c\u5bc6\u9470',
+      accountBilling: '\u5e33\u865f \u00b7 \u8a02\u95b1 \u00b7 \u9ede\u6578',
       signOut: '\u767b\u51fa\u6240\u6709\u670d\u52d9',
       signOutConfirm: '\u518d\u6b21\u9ede\u64ca\u5373\u53ef\u767b\u51fa\u6240\u6709\u670d\u52d9',
       edit: '\u4fee\u6539', save: '\u5132\u5b58', cancel: '\u53d6\u6d88',
@@ -755,8 +764,9 @@
       credBtn.addEventListener('click', openCreditsModal);
       actions.appendChild(credBtn);
     }
-    var accountLink = createEl('a', 'menu-link', t('account'));
-    accountLink.href = buildAccountUrl('/account') + '#billing-card';
+    var billingOpen = Boolean(billingState && (billingState.checkoutAvailable || billingState.billingKeyAvailable || billingState.isTestUser));
+    var accountLink = createEl('a', 'menu-link', t(billingOpen ? 'accountBilling' : 'account'));
+    accountLink.href = buildAccountUrl('/account') + (billingOpen ? '#billing-card' : '');
     accountLink.target = '_top';
     accountLink.setAttribute('data-action', 'manage');
     accountLink.addEventListener('click', function (ev) {
