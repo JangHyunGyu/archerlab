@@ -327,10 +327,10 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			}
 		});
 
-		// A service inside the launcher asks to go home (its ArcherLab link): close the
-		// overlay instead of letting the portal load inside the frame.
+		// A service inside the launcher asks to go home (its ArcherLab link) or navigate
+		// top-level (for example, account.archerlab.dev which enforces frame-ancestors 'none').
 		window.addEventListener("message", (event) => {
-			if (!event.data || event.data.type !== "archerlab:go-home") {
+			if (!event.data) {
 				return;
 			}
 			if (launcher.hasAttribute("hidden")) {
@@ -343,7 +343,21 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			if (!isArcherlabOrigin(event.origin)) {
 				return;
 			}
-			closeAppLauncher(launcher);
+			if (event.data.type === "archerlab:go-home") {
+				closeAppLauncher(launcher);
+				return;
+			}
+			if (event.data.type === "archerlab:navigate-top") {
+				try {
+					const parsed = new URL(String(event.data.url || ""));
+					if (!isArcherlabOrigin(parsed.origin)) {
+						return;
+					}
+					window.location.assign(parsed.href);
+				} catch (error) {
+					return;
+				}
+			}
 		});
 
 		window.addEventListener("popstate", () => {
