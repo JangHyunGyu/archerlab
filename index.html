@@ -348,7 +348,7 @@
       media="print" onload="this.media='all'"
     />
     <noscript><link rel="stylesheet" href="assets/vendor/pretendard/pretendard.css"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261013-launcher-1" />
+    <link rel="stylesheet" href="assets/css/style.css?v=20261208-sagittarius-3" />
     <script src="https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js" defer></script>
   <script src="assets/js/ga-engagement.js?v=20260618-engagement" defer></script>
   <script src="assets/js/account.js?v=20261005-member-1" defer></script>
@@ -363,14 +363,34 @@
     <meta property="og:image:alt" content="ArcherLab web applications and browser games">
     <meta name="twitter:image:alt" content="ArcherLab web applications and browser games">
 </head>
-  <body>
+  <body id="top">
     <h1 class="sr-only">ArcherLab - 웹 개발 사이드 프로젝트 허브</h1>
 
     <header>
       <div class="navbar">
         <a class="logo" href="#top" aria-label="ArcherLab 메인으로 이동">
-          ArcherLab
+          <svg class="logo__emblem" width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M18.5 6C22.4 10.4 23 18.4 18.5 26" stroke="url(#logoGold)" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M18.5 6L10.5 21.5L18.5 26" stroke="rgba(250, 227, 175, 0.35)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7.5 24.5L25 7" stroke="#FAF3DF" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M18.5 7H25V13.5" stroke="#E7BC6C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="25" cy="7" r="1.8" fill="#FFF7DE" />
+            <defs>
+              <linearGradient id="logoGold" x1="8" y1="6" x2="25" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FAE3AF" />
+                <stop offset="1" stop-color="#C99242" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="logo__wordmark">ArcherLab</span>
         </a>
+        <nav class="tab-bar" aria-label="카테고리 필터">
+          <button type="button" class="tab-btn active" data-tab="all">전체</button>
+          <button type="button" class="tab-btn" data-tab="게임">게임</button>
+          <button type="button" class="tab-btn" data-tab="커뮤니티">커뮤니티</button>
+          <button type="button" class="tab-btn" data-tab="유틸">유틸</button>
+          <button type="button" class="tab-btn" data-tab="정보">정보</button>
+        </nav>
         <div class="navbar__actions" data-account-actions>
           <div class="lang-dropdown" data-lang-dropdown>
             <button type="button" class="lang-dropdown__toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="언어 선택">
@@ -399,29 +419,12 @@
     <main>
       <section id="projects" aria-label="프로젝트 목록">
 
-        <div class="hub-hero">
-          <span class="hub-hero__tag">Logic × Design, in Practice</span>
-          <h2 class="hub-hero__title">
-            <span>프로토타입을 만들고,</span>
-            <span>실험 로그를 기록합니다.</span>
-          </h2>
-          <p class="hub-hero__desc">
-            21개의 사이드 프로젝트, 한 명의 개발자. 프론트엔드부터 AI까지 실험하고 출시한 기록입니다.
-          </p>
-          <div class="hub-hero__meta">
-            <span><strong>21</strong>Projects</span>
-            <span><strong>4</strong>Categories</span>
-            <span><strong>2026</strong>Active</span>
-          </div>
+        <div class="sky-stage" aria-hidden="true"></div>
+        <div class="sr-only" aria-hidden="true">
+          <span><strong>21</strong>Projects</span>
+          <span><strong>4</strong>Categories</span>
+          <span><strong>2026</strong>Active</span>
         </div>
-
-        <nav class="tab-bar" aria-label="카테고리 필터">
-          <button type="button" class="tab-btn active" data-tab="all">전체</button>
-          <button type="button" class="tab-btn" data-tab="게임">게임</button>
-          <button type="button" class="tab-btn" data-tab="커뮤니티">커뮤니티</button>
-          <button type="button" class="tab-btn" data-tab="유틸">유틸</button>
-          <button type="button" class="tab-btn" data-tab="정보">정보</button>
-        </nav>
 
         <div class="hub-grid">
           <a class="hub-card semantle-card" href="https://game.archerlab.dev/twenty-questions/" target="_blank" rel="noopener" data-category="게임">
@@ -689,8 +692,8 @@
     <button type="button" class="scroll-top" data-scroll-top aria-label="맨 위로 이동" hidden>
       <img class="scroll-top__icon" src="assets/images/ui/icons/icon-arrow-up.webp" alt="" aria-hidden="true" width="32" height="32" />
     </button>
-    <script src="assets/js/constellation.js?v=20260712-2" defer></script>
-    <script src="assets/js/main.js?v=20261013-launcher-1" defer></script>
+    <script src="assets/js/constellation.js?v=20261208-sagittarius-3" defer></script>
+    <script src="assets/js/main.js?v=20261208-sagittarius-3" defer></script>
     <script type="text/javascript" src="https://wcs.pstatic.net/wcslog.js"></script>
     <script type="text/javascript">
       if (!window.wcs_add) window.wcs_add = {};

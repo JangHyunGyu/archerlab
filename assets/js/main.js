@@ -10,8 +10,7 @@
 	}
 })();
 
-// DOMContentLoaded 이벤트는 HTML 문서가 완전히 파싱되었을 때 발생합니다.
-document.addEventListener("DOMContentLoaded", () => { var __oc0;
+document.addEventListener("DOMContentLoaded", () => {
 	const LANGUAGE_STORAGE_KEY = "archerlab:language";
 
 	const normalizeLanguage = (value) => {
@@ -54,15 +53,13 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		}
 	};
 
-	const currentLanguage = normalizeLanguage((((__oc0 = document.documentElement) === null || __oc0 === void 0 ? void 0 : __oc0.lang)) || "");
+	const currentLanguage = normalizeLanguage(document.documentElement?.lang || "");
 	const storedLanguage = normalizeLanguage(getStoredLanguage());
 	const browserLanguage = detectBrowserLanguage();
 
 	/* ── 커스텀 언어 드롭다운 ── */
 	const dropdowns = document.querySelectorAll("[data-lang-dropdown]");
 
-	// 자동 언어 리다이렉트 (첫 방문 시). 봇은 색인된 언어 페이지에 남긴다.
-	// 판별에 걸리더라도 연도, 필터, 런처 초기화는 계속한다.
 	const isBot = /bot|crawl|spider|slurp|facebookexternalhit|mediapartners/i.test(navigator.userAgent);
 	if (!isBot) {
 		const preferredLanguage = storedLanguage || browserLanguage;
@@ -70,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			const firstDropdown = dropdowns[0];
 			if (firstDropdown) {
 				const matchItem = firstDropdown.querySelector(`[data-lang-code="${preferredLanguage}"]`);
-				if (((matchItem === null || matchItem === void 0 ? void 0 : matchItem.dataset.langUrl))) {
+				if (matchItem?.dataset.langUrl) {
 					setStoredLanguage(preferredLanguage);
 					window.location.replace(matchItem.dataset.langUrl);
 					return;
@@ -107,7 +104,6 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			isOpen() ? close() : open();
 		});
 
-		// ESC 키로 닫기
 		dropdown.addEventListener("keydown", (e) => {
 			if (e.key === "Escape" && isOpen()) {
 				close();
@@ -115,14 +111,12 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			}
 		});
 
-		// 외부 클릭 시 닫기
 		document.addEventListener("click", (e) => {
 			if (isOpen() && !dropdown.contains(e.target)) {
 				close();
 			}
 		});
 
-		// 항목 선택
 		items.forEach((item) => {
 			item.addEventListener("click", () => {
 				const langCode = item.dataset.langCode;
@@ -135,7 +129,6 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 				}
 			});
 
-			// 키보드 접근성
 			item.setAttribute("tabindex", "0");
 			item.addEventListener("keydown", (e) => {
 				if (e.key === "Enter" || e.key === " ") {
@@ -165,8 +158,8 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		if (!linkNodes.length) {
 			return;
 		}
-		linkNodes.forEach((node) => { var __oc1;
-			const linkKey = (((__oc1 = node.dataset) === null || __oc1 === void 0 ? void 0 : __oc1.linkKey));
+		linkNodes.forEach((node) => {
+			const linkKey = node.dataset?.linkKey;
 			if (!linkKey) {
 				return;
 			}
@@ -180,8 +173,10 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 
 	syncExternalLanguageLinks();
 
-	const enableImageClickBursts = () => { var __oc2, __oc3;
-		const reduceMotion = (((__oc3 = (__oc2 = window.matchMedia) === null || __oc2 === void 0 ? void 0 : __oc2.call(window, "(prefers-reduced-motion: reduce)")) === null || __oc3 === void 0 ? void 0 : __oc3.matches));
+	const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+	const fineHover = Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches);
+
+	const enableImageClickBursts = () => {
 		if (reduceMotion) {
 			return;
 		}
@@ -215,53 +210,63 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 
 	enableImageClickBursts();
 
-	// 푸터 연도를 채울 span 요소를 id로 선택합니다.
 	const yearEl = document.getElementById("year");
-	// 요소가 존재하는 경우에만 값을 업데이트해 오류를 방지합니다.
 	if (yearEl) {
-		// 현재 연도를 구한 뒤 텍스트 콘텐츠로 삽입합니다.
 		yearEl.textContent = new Date().getFullYear();
 	}
 
 	/* ── 카테고리 탭 필터 ── */
-	const tabBtns = document.querySelectorAll('.tab-btn');
-	const hubCards = document.querySelectorAll('.hub-card');
+	const tabBtns = document.querySelectorAll(".tab-btn");
+	const hubGrid = document.querySelector(".hub-grid");
+	const hubCards = document.querySelectorAll(".hub-card");
 
 	tabBtns.forEach((btn) => {
-		btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
-		btn.addEventListener('click', () => {
+		btn.setAttribute("aria-pressed", btn.classList.contains("active") ? "true" : "false");
+		btn.addEventListener("click", () => {
 			const tab = btn.dataset.tab;
 
 			tabBtns.forEach((b) => {
-				b.classList.remove('active');
-				b.setAttribute('aria-pressed', 'false');
+				b.classList.remove("active");
+				b.setAttribute("aria-pressed", "false");
 			});
-			btn.classList.add('active');
-			btn.setAttribute('aria-pressed', 'true');
+			btn.classList.add("active");
+			btn.setAttribute("aria-pressed", "true");
 
 			hubCards.forEach((card) => {
-				if (tab === 'all' || card.dataset.category === tab) {
-					card.removeAttribute('hidden');
+				if (tab === "all" || card.dataset.category === tab) {
+					card.removeAttribute("hidden");
 				} else {
-					card.setAttribute('hidden', '');
+					card.setAttribute("hidden", "");
 				}
 			});
 		});
 	});
 
+	/* ── 카드 포인터 테두리 별빛 광택 (--mx, --my) ── */
+	if (hubGrid && fineHover && !reduceMotion) {
+		hubGrid.addEventListener("pointermove", (event) => {
+			const card = event.target instanceof Element ? event.target.closest(".hub-card") : null;
+			if (!card) return;
+			const rect = card.getBoundingClientRect();
+			card.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+			card.style.setProperty("--my", `${(event.clientY - rect.top).toFixed(1)}px`);
+		}, { passive: true });
+	}
+
+	/* ── 모바일 앱 런처 (iframe) ── */
 	let launcherHistoryActive = false;
 
-	const isMobileLauncherViewport = () => { var __oc4, __oc5, __oc6, __oc7;
-		const coarsePointer = (((__oc5 = (__oc4 = window.matchMedia) === null || __oc4 === void 0 ? void 0 : __oc4.call(window, "(pointer: coarse)")) === null || __oc5 === void 0 ? void 0 : __oc5.matches));
-		const narrowViewport = (((__oc7 = (__oc6 = window.matchMedia) === null || __oc6 === void 0 ? void 0 : __oc6.call(window, "(max-width: 820px)")) === null || __oc7 === void 0 ? void 0 : __oc7.matches));
+	const isMobileLauncherViewport = () => {
+		const coarsePointer = window.matchMedia?.("(pointer: coarse)")?.matches;
+		const narrowViewport = window.matchMedia?.("(max-width: 820px)")?.matches;
 		return Boolean(coarsePointer || narrowViewport);
 	};
 
-	const getHubTargetUrl = (el) => { var __oc8;
+	const getHubTargetUrl = (el) => {
 		if (!el) {
 			return "";
 		}
-		if ((((__oc8 = el.dataset) === null || __oc8 === void 0 ? void 0 : __oc8.href))) {
+		if (el.dataset?.href) {
 			return el.dataset.href;
 		}
 		return el.href || "";
@@ -277,13 +282,11 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		return event.button === undefined || event.button === 0;
 	};
 
-	const closeAppLauncher = (launcher, options = {}) => { var __oc9;
+	const closeAppLauncher = (launcher, options = {}) => {
 		if (!launcher) {
 			return;
 		}
-		// Remove the frame instead of blanking it: a removed iframe also drops the
-		// session-history entries it created, so history.back() below stays in this page.
-		(((__oc9 = launcher.querySelector(".app-launcher__frame")) === null || __oc9 === void 0 ? void 0 : __oc9.remove()));
+		launcher.querySelector(".app-launcher__frame")?.remove();
 		launcher.setAttribute("hidden", "");
 		document.body.classList.remove("app-launcher-open");
 		if (!options.fromHistory && launcherHistoryActive) {
@@ -327,13 +330,8 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			}
 		});
 
-		// A service inside the launcher asks to go home (its ArcherLab link) or navigate
-		// top-level (for example, account.archerlab.dev which enforces frame-ancestors 'none').
 		window.addEventListener("message", (event) => {
-			if (!event.data) {
-				return;
-			}
-			if (launcher.hasAttribute("hidden")) {
+			if (!event.data || launcher.hasAttribute("hidden")) {
 				return;
 			}
 			const frame = launcher.querySelector(".app-launcher__frame");
@@ -371,7 +369,7 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		return launcher;
 	};
 
-	const launchLinkedApp = (el, event) => { var __oc10, __oc11;
+	const launchLinkedApp = (el, event) => {
 		if (!isMobileLauncherViewport() || !isPlainPrimaryClick(event)) {
 			return false;
 		}
@@ -381,9 +379,9 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 			return false;
 		}
 
-		(((__oc10 = event === null || event === void 0 ? void 0 : event.preventDefault) === null || __oc10 === void 0 ? void 0 : __oc10.call(event)));
+		event?.preventDefault?.();
 		const launcher = ensureAppLauncher();
-		(((__oc11 = launcher.querySelector(".app-launcher__frame")) === null || __oc11 === void 0 ? void 0 : __oc11.remove()));
+		launcher.querySelector(".app-launcher__frame")?.remove();
 		const frame = createLauncherFrame();
 		launcher.appendChild(frame);
 
@@ -405,27 +403,27 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		return true;
 	};
 
-	document.querySelectorAll('.hub-card[href]').forEach((el) => {
-		el.addEventListener('click', (event) => {
+	document.querySelectorAll(".hub-card[href]").forEach((el) => {
+		el.addEventListener("click", (event) => {
 			launchLinkedApp(el, event);
 		});
 	});
 
 	/* ── data-href 클릭 핸들러 ── */
-	document.querySelectorAll('[data-href]').forEach((el) => {
-		const openTarget = () => window.open(el.dataset.href, '_blank', 'noopener');
-		el.style.cursor = 'pointer';
-		el.addEventListener('click', (event) => {
+	document.querySelectorAll("[data-href]").forEach((el) => {
+		const openTarget = () => window.open(el.dataset.href, "_blank", "noopener");
+		el.style.cursor = "pointer";
+		el.addEventListener("click", (event) => {
 			if (launchLinkedApp(el, event)) {
 				return;
 			}
 			openTarget();
 		});
-		el.addEventListener('auxclick', (e) => {
+		el.addEventListener("auxclick", (e) => {
 			if (e.button === 1) openTarget();
 		});
-		el.addEventListener('keydown', (e) => {
-			if (e.key === 'Enter' || e.key === ' ') {
+		el.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" || e.key === " ") {
 				e.preventDefault();
 				if (launchLinkedApp(el, e)) {
 					return;
@@ -436,48 +434,47 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 	});
 
 	/* ── 이미지 라이트박스 ── */
-	const lightbox = document.getElementById('lightbox');
-	const lightboxImg = document.getElementById('lightbox-img');
+	const lightbox = document.getElementById("lightbox");
+	const lightboxImg = document.getElementById("lightbox-img");
 	if (lightbox && lightboxImg) {
-		const closeLightbox = () => lightbox.setAttribute('hidden', '');
+		const closeLightbox = () => lightbox.setAttribute("hidden", "");
 		const openLightbox = (el, e) => {
 			e.stopPropagation();
-			const target = el.tagName === 'IMG' ? el : el.querySelector('img');
+			const target = el.tagName === "IMG" ? el : el.querySelector("img");
 			if (!target) return;
 			lightboxImg.src = target.src;
 			lightboxImg.alt = target.alt;
-			lightbox.removeAttribute('hidden');
+			lightbox.removeAttribute("hidden");
 		};
 
-		document.querySelectorAll('[data-lightbox]').forEach((el) => {
-			el.addEventListener('click', (e) => {
+		document.querySelectorAll("[data-lightbox]").forEach((el) => {
+			el.addEventListener("click", (e) => {
 				openLightbox(el, e);
 			});
 
-			el.addEventListener('keydown', (e) => {
-				if (e.key === 'Enter' || e.key === ' ') {
+			el.addEventListener("keydown", (e) => {
+				if (e.key === "Enter" || e.key === " ") {
 					e.preventDefault();
 					openLightbox(el, e);
 				}
 			});
 		});
 
-		lightbox.addEventListener('click', closeLightbox);
-		document.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape' && !lightbox.hasAttribute('hidden')) closeLightbox();
+		lightbox.addEventListener("click", closeLightbox);
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && !lightbox.hasAttribute("hidden")) closeLightbox();
 		});
 	}
 
-
-	const scrollTopButton = document.querySelector('[data-scroll-top]');
+	const scrollTopButton = document.querySelector("[data-scroll-top]");
 	if (scrollTopButton) {
 		const toggleScrollTop = () => {
 			const shouldShow = window.scrollY > 320;
-			const isHidden = scrollTopButton.hasAttribute('hidden');
+			const isHidden = scrollTopButton.hasAttribute("hidden");
 			if (shouldShow && isHidden) {
-				scrollTopButton.removeAttribute('hidden');
+				scrollTopButton.removeAttribute("hidden");
 			} else if (!shouldShow && !isHidden) {
-				scrollTopButton.setAttribute('hidden', '');
+				scrollTopButton.setAttribute("hidden", "");
 			}
 		};
 
@@ -494,10 +491,10 @@ document.addEventListener("DOMContentLoaded", () => { var __oc0;
 		};
 
 		toggleScrollTop();
-		window.addEventListener('scroll', onScroll, { passive: true });
-		scrollTopButton.addEventListener('click', (event) => {
+		window.addEventListener("scroll", onScroll, { passive: true });
+		scrollTopButton.addEventListener("click", (event) => {
 			event.preventDefault();
-			window.scrollTo({ top: 0, behavior: 'smooth' });
+			window.scrollTo({ top: 0, behavior: "smooth" });
 		});
 	}
 });
