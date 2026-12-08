@@ -626,7 +626,7 @@ body > footer {
   gap: 24px;
   width: min(100%, var(--content-width));
   min-height: 92px;
-  padding: 22px var(--gutter);
+  padding: 22px max(var(--gutter), 92px) 22px var(--gutter);
   margin-inline: auto;
   color: var(--muted);
   font-family: var(--font-mono);
@@ -1043,7 +1043,7 @@ body.app-launcher-open {
   .footer-simple {
     align-items: flex-start;
     min-height: auto;
-    padding-block: 28px 32px;
+    padding: 28px var(--gutter) 32px;
     font-size: 10px;
     flex-direction: column;
   }
