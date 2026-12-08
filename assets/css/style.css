@@ -262,8 +262,8 @@ body > header {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   color: var(--text-secondary);
@@ -953,7 +953,7 @@ body.app-launcher-open {
 
   .lang-dropdown__toggle {
     min-width: auto;
-    height: 36px;
+    height: 38px;
     padding: 0 10px;
     font-size: 12px;
   }
@@ -967,8 +967,8 @@ body.app-launcher-open {
   }
 
   .account-link {
-    min-height: 36px;
-    padding: 5px 10px;
+    min-height: 44px;
+    padding: 6px 10px;
     font-size: 12px;
   }
 
@@ -1100,6 +1100,20 @@ body.app-launcher-open {
 }
 
 @media (max-width: 360px) {
+  .navbar {
+    padding-inline: 12px;
+  }
+
+  .tab-bar {
+    width: calc(100% + 24px);
+    padding: 4px 12px 6px;
+    margin: 6px -12px 0;
+  }
+
+  .logo__emblem {
+    display: none;
+  }
+
   .navbar__actions {
     gap: 5px;
   }
