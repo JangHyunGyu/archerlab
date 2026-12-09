@@ -1,27 +1,28 @@
-/* ArcherLab — Minimalist Sagittarius Night Sky */
+/* ArcherLab — Antique Observatory & Sagittarius Star Chart */
 
 :root {
   color-scheme: dark;
-  --bg: #03050b;
-  --bg-raised: #060913;
-  --card: rgba(10, 14, 24, 0.74);
-  --card-hover: rgba(15, 20, 34, 0.9);
-  --text: #f5f2ea;
-  --text-secondary: #b4b0a7;
-  --muted: #88847c;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(250, 227, 175, 0.44);
-  --accent: #e7bc6c;
-  --accent-2: #fae3af;
-  --gold: #e7bc6c;
-  --gold-bright: #fae3af;
+  --bg: #110d0a;
+  --bg-raised: #18130e;
+  --card: rgba(25, 19, 14, 0.88);
+  --card-hover: rgba(34, 26, 19, 0.96);
+  --text: #f3ead8;
+  --text-secondary: #c3b59e;
+  --muted: #9e9079;
+  --line: rgba(212, 172, 102, 0.22);
+  --line-strong: rgba(226, 189, 118, 0.54);
+  --accent: #d4a657;
+  --accent-2: #f1d79c;
+  --gold: #d4a657;
+  --gold-bright: #f1d79c;
   --font-sans: "Pretendard Variable", Pretendard, Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: Manrope, "Pretendard Variable", Pretendard, sans-serif;
+  --font-brand: "Cinzel", Manrope, "Pretendard Variable", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --header-height: 68px;
   --content-width: 1480px;
   --gutter: clamp(20px, 3.2vw, 52px);
-  --radius-card: 16px;
+  --radius-card: 8px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -36,23 +37,26 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 28px);
   background: var(--bg);
+  touch-action: manipulation;
 }
 
 body {
   min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   overflow-x: hidden;
   color: var(--text);
   background:
-    radial-gradient(ellipse 64% 40% at 72% 4%, rgba(231, 188, 108, 0.12), transparent 64%),
-    radial-gradient(ellipse 68% 44% at 20% 8%, rgba(64, 114, 236, 0.11), transparent 66%),
+    linear-gradient(180deg, rgba(17, 13, 10, 0.44) 0%, rgba(17, 13, 10, 0.86) 58%, #110d0a 100%),
+    url("../images/archerlab-antique-sky.webp") center top / cover fixed no-repeat,
     var(--bg);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body > header,
@@ -121,10 +125,11 @@ body > header {
   top: 0;
   z-index: 1000;
   min-height: var(--header-height);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(3, 5, 11, 0.72);
-  -webkit-backdrop-filter: blur(22px) saturate(1.25);
-  backdrop-filter: blur(22px) saturate(1.25);
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid rgba(212, 172, 102, 0.22);
+  background: rgba(17, 13, 10, 0.88);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .navbar {
@@ -158,11 +163,13 @@ body > header {
 }
 
 .logo__wordmark {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-brand);
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
 }
 
 /* Centered Bowstring Category Tabs */
@@ -473,13 +480,13 @@ main {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 172, 102, 0.22);
   border-radius: var(--radius-card);
   color: var(--text);
   background: var(--card);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(241, 215, 156, 0.05), 0 10px 28px rgba(0, 0, 0, 0.42);
   transform: translateZ(0);
   transition: border-color 220ms ease, background 220ms ease, box-shadow 260ms ease, transform 260ms var(--ease);
 }
@@ -572,10 +579,11 @@ main {
   display: -webkit-box;
   overflow: hidden;
   color: var(--text);
+  font-family: var(--font-display);
   font-size: clamp(16px, 1.15vw, 18px);
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -615,8 +623,8 @@ main {
 body > footer {
   position: relative;
   z-index: 2;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(5, 8, 16, 0.85);
+  border-top: 1px solid rgba(212, 172, 102, 0.18);
+  background: rgba(15, 11, 8, 0.92);
 }
 
 .footer-simple {
@@ -948,7 +956,8 @@ body.app-launcher-open {
   }
 
   .logo__wordmark {
-    font-size: 16px;
+    font-size: 15px;
+    letter-spacing: 0.11em;
   }
 
   .lang-dropdown__toggle {

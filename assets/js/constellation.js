@@ -13,14 +13,14 @@
 	   ══════════════════════════════════════════ */
 
 	var STARS = [
-		{ x: 0.84, y: 0.24, s: 1.05, b: 1.0,  c: 0xfff5d8 }, /* 0: Alnasl (화살촉 · Sgr A* 방향) */
-		{ x: 0.62, y: 0.45, s: 0.85, b: 0.92, c: 0xfae3af }, /* 1: Kaus Media (활 중앙) */
-		{ x: 0.50, y: 0.14, s: 0.9,  b: 0.94, c: 0xf9e4b4 }, /* 2: Kaus Borealis (활 윗끝) */
-		{ x: 0.63, y: 0.86, s: 1.15, b: 1.0,  c: 0xfff8e6 }, /* 3: Kaus Australis (활 아랫끝 · 최휘성) */
-		{ x: 0.43, y: 0.54, s: 0.72, b: 0.84, c: 0xfae3af }, /* 4: Phi Sgr (화살대) */
-		{ x: 0.27, y: 0.36, s: 1.02, b: 0.96, c: 0xcbe3ff }, /* 5: Nunki (청백색 거성) */
-		{ x: 0.38, y: 0.84, s: 0.8,  b: 0.86, c: 0xf7dfa8 }, /* 6: Ascella (어깨) */
-		{ x: 0.19, y: 0.66, s: 0.78, b: 0.84, c: 0xdcebff }, /* 7: Tau Sgr (화살 깃 · 시위) */
+		{ x: 0.84, y: 0.24, s: 1.05, b: 1.0,  c: 0xf7e1b0 }, /* 0: Alnasl (화살촉 · Sgr A* 방향) */
+		{ x: 0.62, y: 0.45, s: 0.85, b: 0.92, c: 0xe7bc6c }, /* 1: Kaus Media (활 중앙) */
+		{ x: 0.50, y: 0.14, s: 0.9,  b: 0.94, c: 0xf2d399 }, /* 2: Kaus Borealis (활 윗끝) */
+		{ x: 0.63, y: 0.86, s: 1.15, b: 1.0,  c: 0xfff3d4 }, /* 3: Kaus Australis (활 아랫끝 · 최휘성) */
+		{ x: 0.43, y: 0.54, s: 0.72, b: 0.84, c: 0xe7bc6c }, /* 4: Phi Sgr (화살대) */
+		{ x: 0.27, y: 0.36, s: 1.02, b: 0.96, c: 0xf0deb8 }, /* 5: Nunki (백금색 거성) */
+		{ x: 0.38, y: 0.84, s: 0.8,  b: 0.86, c: 0xdfb66b }, /* 6: Ascella (어깨) */
+		{ x: 0.19, y: 0.66, s: 0.78, b: 0.84, c: 0xe6d3ad }, /* 7: Tau Sgr (화살 깃 · 시위) */
 	];
 
 	var TEAPOT_LINES = [
@@ -32,7 +32,7 @@
 
 	var bgStars = [];
 	function genBg() {
-		var palette = [0xfffaf0, 0xc8e0ff, 0xf7dfa8, 0xa8cbff, 0xfae3af, 0xeef5ff];
+		var palette = [0xfff5e0, 0xe8d4ae, 0xf2d399, 0xd4a657, 0xf7e1b0, 0xeddcc0];
 		for (var i = 0; i < BG_COUNT; i++) {
 			var bright = i % 10 === 0;
 			bgStars.push({
@@ -221,13 +221,13 @@
 		var nebulaTex = makeNebulaTex(128);
 		var flareTex = makeStarFlareTex(96);
 
-		/* 부드러운 심우주 성운 스프라이트 5개 */
+		/* 부드러운 앤틱 황금·호박빛 천문 성운 스프라이트 5개 */
 		var nebulaDefs = [
-			{ x: 0.72, y: 0.16, scale: 3.4, alpha: 0.24, tint: 0xe7bc6c, speed: 0.0005 }, /* Sgr A* 황금빛 */
-			{ x: 0.64, y: 0.22, scale: 2.4, alpha: 0.14, tint: 0xffe6ad, speed: 0.0007 },
-			{ x: 0.26, y: 0.18, scale: 3.6, alpha: 0.18, tint: 0x4b80ee, speed: 0.0004 }, /* 좌측 사파이어 */
-			{ x: 0.46, y: 0.34, scale: 4.2, alpha: 0.1,  tint: 0x3b65cc, speed: 0.0003 },
-			{ x: 0.80, y: 0.76, scale: 3.8, alpha: 0.08, tint: 0x2f54b8, speed: 0.0004 },
+			{ x: 0.72, y: 0.16, scale: 3.4, alpha: 0.20, tint: 0xd4a657, speed: 0.0005 },
+			{ x: 0.64, y: 0.22, scale: 2.4, alpha: 0.12, tint: 0xf1d79c, speed: 0.0007 },
+			{ x: 0.26, y: 0.18, scale: 3.6, alpha: 0.14, tint: 0x9c6b32, speed: 0.0004 },
+			{ x: 0.46, y: 0.34, scale: 4.2, alpha: 0.09, tint: 0x6b4620, speed: 0.0003 },
+			{ x: 0.80, y: 0.76, scale: 3.8, alpha: 0.07, tint: 0x7c5328, speed: 0.0004 },
 		];
 		var nebulaSprites = [];
 		for (var ni = 0; ni < nebulaDefs.length; ni++) {
@@ -348,14 +348,18 @@
 				pts.push(mapStar(STARS[pi], box));
 			}
 
-			/* 1) 주전자 보조 별자리선 (은은한 사파이어-실버) */
+			/* 0) 앤틱 아스트롤라베 천구 호 (은은한 세피아 브라스 세선) */
+			conGfx.circle(box.left + box.width * 0.52, box.top + box.height * 0.52, Math.min(box.width * 0.44, box.height * 0.68));
+			conGfx.stroke({ color: 0xd4a657, alpha: 0.14, width: 0.85 });
+
+			/* 1) 주전자 보조 별자리선 (은은한 앤틱 양피지 골드) */
 			for (var tl = 0; tl < TEAPOT_LINES.length; tl++) {
 				var pair = TEAPOT_LINES[tl];
 				var tA = pts[pair[0]];
 				var tB = pts[pair[1]];
 				conGfx.moveTo(tA.x, tA.y);
 				conGfx.lineTo(tB.x, tB.y);
-				conGfx.stroke({ color: 0x9ec4ff, alpha: 0.24, width: 0.9 });
+				conGfx.stroke({ color: 0xdfd0b4, alpha: 0.24, width: 0.9 });
 			}
 
 			/* 2) 팽팽하게 당겨진 시위 (Kaus Borealis -> Tau Sgr -> Kaus Australis) */
@@ -415,7 +419,7 @@
 			conGfx.lineTo(nockX - ux * 4 + nx * 6, nockY - uy * 4 + ny * 6);
 			conGfx.moveTo(nockX + ux * 8, nockY + uy * 8);
 			conGfx.lineTo(nockX - ux * 4 - nx * 6, nockY - uy * 4 - ny * 6);
-			conGfx.stroke({ color: 0xc8e0ff, alpha: 0.65, width: 1.2 });
+			conGfx.stroke({ color: 0xd4a657, alpha: 0.65, width: 1.2 });
 
 			/* 날카로운 화살촉 */
 			conGfx.moveTo(tipX, tipY);
