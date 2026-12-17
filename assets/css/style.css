@@ -1103,8 +1103,24 @@ body.app-launcher-open {
 }
 
 @media (max-width: 520px) {
-  .account-link [data-account-label] {
-    max-width: 82px;
+  .account-link {
+    min-height: 36px;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .account-link[data-account-state="member"] {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+  }
+
+  .account-link[data-account-state="member"] [data-account-label] {
+    display: none;
   }
 }
 
@@ -1127,8 +1143,7 @@ body.app-launcher-open {
     gap: 5px;
   }
 
-  .account-link,
-  .account-link[data-account-state="member"] {
+  .account-link {
     padding-inline: 8px;
   }
 
