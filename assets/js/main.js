@@ -60,21 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	/* ── 커스텀 언어 드롭다운 ── */
 	const dropdowns = document.querySelectorAll("[data-lang-dropdown]");
 
-	const isBot = /bot|crawl|spider|slurp|facebookexternalhit|mediapartners/i.test(navigator.userAgent);
-	if (!isBot) {
-		const preferredLanguage = storedLanguage || browserLanguage;
-		if (preferredLanguage && currentLanguage && preferredLanguage !== currentLanguage) {
-			const firstDropdown = dropdowns[0];
-			if (firstDropdown) {
-				const matchItem = firstDropdown.querySelector(`[data-lang-code="${preferredLanguage}"]`);
-				if (matchItem?.dataset.langUrl) {
-					setStoredLanguage(preferredLanguage);
-					window.location.replace(matchItem.dataset.langUrl);
-					return;
-				}
-			}
-		}
-	}
+	// 자동 브라우저 언어 리디렉션은 검색 엔진 색인 충돌을 일으키므로 수동 언어 전환만 유지합니다.
 
 	if (!storedLanguage && currentLanguage) {
 		setStoredLanguage(currentLanguage);
