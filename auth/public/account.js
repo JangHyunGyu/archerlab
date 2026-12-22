@@ -2,7 +2,7 @@
   'use strict';
   const copy = {
     ko: {
-      login: '로그인', description: '구글 계정, 패스키 또는 이메일로 시작하세요.',
+      login: '로그인', description: 'Google 계정, 패스키, 이메일 중 편한 방법으로 시작해 보세요.',
       google: 'Google로 계속하기', kakao: '카카오로 계속하기', naver: '네이버로 계속하기', discord: 'Discord로 계속하기', line: 'LINE으로 계속하기', github: 'GitHub로 계속하기',
       passkeyLogin: '패스키로 로그인 (지문·Face ID)', or: '또는 이메일로', email: '이메일',
       send: '인증번호 받기', passwordless: '비밀번호 없이, 이메일로 받은 번호를 입력하면 돼요.',
@@ -17,39 +17,39 @@
       code_invalid: '인증번호가 올바르지 않거나 만료됐어요. 다시 확인해 주세요.',
       rate_limited: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
       email_unavailable: '인증메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
-      google_unavailable: '지금은 구글 로그인을 사용할 수 없어요.', google_invalid: '구글 로그인 확인을 마치지 못했어요. 다시 시도해 주세요.', google_cancelled: '구글 로그인을 취소했어요.',
-      kakao_unavailable: '카카오 로그인이 아직 설정되지 않았어요.', kakao_invalid: '카카오 로그인 확인에 실패했어요.', kakao_cancelled: '카카오 로그인을 취소했어요.',
-      naver_unavailable: '네이버 로그인이 아직 설정되지 않았어요.', naver_invalid: '네이버 로그인 확인에 실패했어요.', naver_cancelled: '네이버 로그인을 취소했어요.',
-      github_unavailable: 'GitHub 로그인이 아직 설정되지 않았어요.', github_invalid: 'GitHub 로그인 확인에 실패했어요.', github_cancelled: 'GitHub 로그인을 취소했어요.',
-      discord_unavailable: 'Discord 로그인이 아직 설정되지 않았어요.', discord_invalid: 'Discord 로그인 확인에 실패했어요.', discord_cancelled: 'Discord 로그인을 취소했어요.',
-      line_unavailable: 'LINE 로그인이 아직 설정되지 않았어요.', line_invalid: 'LINE 로그인 확인에 실패했어요.', line_cancelled: 'LINE 로그인을 취소했어요.',
-      oauth_email_required: '해당 소셜 계정에서 확인된 이메일 주소를 받아오지 못했어요. 이메일 제공 동의 또는 이메일 로그인을 이용해 주세요.',
+      google_unavailable: '지금은 Google 로그인을 사용할 수 없어요.', google_invalid: 'Google 로그인을 확인하지 못했어요. 다시 시도해 주세요.', google_cancelled: 'Google 로그인을 취소했어요.',
+      kakao_unavailable: '카카오 로그인이 아직 설정되지 않았어요.', kakao_invalid: '카카오 로그인을 확인하지 못했어요. 다시 시도해 주세요.', kakao_cancelled: '카카오 로그인을 취소했어요.',
+      naver_unavailable: '네이버 로그인이 아직 설정되지 않았어요.', naver_invalid: '네이버 로그인을 확인하지 못했어요. 다시 시도해 주세요.', naver_cancelled: '네이버 로그인을 취소했어요.',
+      github_unavailable: 'GitHub 로그인이 아직 설정되지 않았어요.', github_invalid: 'GitHub 로그인을 확인하지 못했어요. 다시 시도해 주세요.', github_cancelled: 'GitHub 로그인을 취소했어요.',
+      discord_unavailable: 'Discord 로그인이 아직 설정되지 않았어요.', discord_invalid: 'Discord 로그인을 확인하지 못했어요. 다시 시도해 주세요.', discord_cancelled: 'Discord 로그인을 취소했어요.',
+      line_unavailable: 'LINE 로그인이 아직 설정되지 않았어요.', line_invalid: 'LINE 로그인을 확인하지 못했어요. 다시 시도해 주세요.', line_cancelled: 'LINE 로그인을 취소했어요.',
+      oauth_email_required: '이 소셜 계정에서 인증된 이메일 주소를 가져오지 못했어요. 이메일 제공에 동의하거나 이메일로 로그인해 주세요.',
       passkey_invalid: '패스키 인증을 확인하지 못했어요. 다시 시도해 주세요.',
-      passkey_unsupported: '이 기기나 브라우저에서는 지원되지 않는 패스키 형식이에요.',
-      passkey_limit: '계정당 최대 10개의 패스키까지 등록할 수 있어요.',
+      passkey_unsupported: '이 기기나 브라우저에서는 쓸 수 없는 패스키 형식이에요.',
+      passkey_limit: '패스키는 계정당 최대 10개까지 등록할 수 있어요.',
       passkey_exists: '이미 등록된 패스키예요.',
       passkeyCancelled: '패스키 인증을 취소했어요.',
       request_expired: '로그인 요청이 만료됐어요. 이용하던 서비스에서 다시 로그인해 주세요.',
       generic: '연결을 확인한 뒤 다시 시도해 주세요.', loggedOut: '연결된 서비스에서 로그아웃했어요.',
       creditsLabel: '공용 크레딧 (전 언어 · 전 서비스)', entitlementsLabel: '서비스 이용권',
       billingSoon: '로그인한 계정은 모든 ArcherLab 서비스와 연동돼요.',
-      billingTestNote: '테스트 결제 모드가 활성화되어 있어요. 허용된 테스트 계정에서만 결제가 진행돼요.',
+      billingTestNote: '테스트 결제 모드예요. 허용된 테스트 계정에서만 결제할 수 있어요.',
       billingLiveNote: '월간 구독은 매월 자동 결제 후 크레딧이 새로 지급(리셋)되며, 단건 충전 크레딧은 영구 이월돼요.',
       paidTerms: '유료서비스 · 환불 안내', sitePrivacy: '개인정보처리방침',
-      noEntitlements: '활성 이용권 없음', creditsNotJoined: '미생성 (첫 이용 시 +1,000 크레딧)', creditsUnavailable: '확인 불가',
+      noEntitlements: '보유 이용권 없음', creditsNotJoined: '아직 없음 (첫 이용 시 +1,000 크레딧)', creditsUnavailable: '확인 불가',
       tabSub: '월간 구독 (리셋)', tabTopup: '단건 충전 (이월)',
       popularBadge: '추천',
       acceptTerms: '유료서비스 · 정기결제 · 환불 약관에 동의합니다.',
-      terms_consent_required: '결제 전 유료서비스 및 환불 약관 동의가 필요해요.',
+      terms_consent_required: '결제 전에 유료서비스·정기결제·환불 약관에 동의해 주세요.',
       billing_provider_not_configured: '결제 채널이 아직 준비 중이에요.',
-      subscription_already_active: '이미 활성화된 월간 구독이 있어요.',
+      subscription_already_active: '이미 이용 중인 월간 구독이 있어요.',
       subscription_credits_unavailable: '구독 크레딧 지갑 연동이 아직 완료되지 않았어요.',
       subscribeBtn: '구독 시작', topupBtn: '충전하기', checkoutPreparingBtn: '결제 준비 중',
       subActiveTitle: '이용 중인 월간 구독',
       subCancelBtn: '자동결제 해지 예약', subResumeBtn: '구독 다시 켜기',
       subCancelledBadge: '해지 예약됨', subPastDueBadge: '결제 재시도 중', subActiveBadge: '구독 중',
-      subActivated: '월간 구독이 활성화되었어요.', subCancelled: '이번 기간 종료 후 자동결제가 해지되도록 예약했어요.', subResumed: '자동결제를 다시 켰어요.',
-      topupCompleted: '크레딧 충전이 완료되었어요.',
+      subActivated: '월간 구독이 시작됐어요.', subCancelled: '이번 기간이 끝나면 자동결제가 해지되도록 예약했어요.', subResumed: '자동결제를 다시 켰어요.',
+      topupCompleted: '크레딧이 충전됐어요.',
       adultLabel: '성인 연령 확인', adultUnverified: '미인증',
       adultVerifiedPass: '만 19세 본인인증 완료', adultVerifiedAge: '18+ 연령 확인 완료',
       adultDescKr: '성인 수위 콘텐츠 이용 시 연 1회 휴대폰 PASS 본인인증이 필요해요. 일반 이용과 결제는 인증 없이 이용할 수 있어요.',
@@ -58,9 +58,9 @@
       adultPassBtn: '휴대폰 PASS 성인인증',
       adultConfirmText: '본인은 만 18세 이상임을 확인합니다.',
       adultSubmitBtn: '만 18세 이상 확인 완료',
-      adultCompleted: '성인 연령 확인이 완료되었어요.',
-      adult_age_required: '법정 성인 연령 기준을 충족하지 않아 인증할 수 없어요.',
-      adult_confirmation_required: '만 18세 이상 확인 체크를 선택해 주세요.',
+      adultCompleted: '성인 확인을 마쳤어요.',
+      adult_age_required: '성인 연령 기준에 맞지 않아 인증할 수 없어요.',
+      adult_confirmation_required: '만 18세 이상 확인 항목에 체크해 주세요.',
       invalid_birthdate: '생년월일(YYYY / MM / DD)을 올바르게 입력해 주세요.',
       kr_pass_required: '한국 접속 환경에서는 휴대폰 PASS 본인인증이 필요해요.',
       identity_provider_not_configured: 'PASS 본인인증 채널이 아직 준비 중이에요.',
@@ -122,7 +122,7 @@
       topupCompleted: 'Credits added to your account.',
       adultLabel: 'Adult age verification', adultUnverified: 'Unverified',
       adultVerifiedPass: 'Verified (KR PASS 19+)', adultVerifiedAge: 'Verified (18+)',
-      adultDescKr: 'Annual mobile PASS verification (19+) is required for adult-mode content in Korea.',
+      adultDescKr: 'Annual mobile PASS verification (19+) is required for adult-mode content in Korea. Standard features and billing require no verification.',
       adultDescKrSoon: 'PASS identity verification is being prepared. Standard access requires no verification.',
       adultDescGlobal: 'Confirm your date of birth (18+) to unlock adult-mode features.',
       adultPassBtn: 'Verify with PASS (19+)',
@@ -347,7 +347,7 @@
       : (activeSub.status === 'past_due' ? copy[language].subPastDueBadge : copy[language].subActiveBadge);
     head.append(title, badge);
 
-    const cardLabel = activeSub.cardLast4 ? `${activeSub.cardName || 'Card'} ****${activeSub.cardLast4}` : 'Card';
+    const cardLabel = activeSub.cardLast4 ? `${activeSub.cardName || (language === 'ko' ? '카드' : 'Card')} ****${activeSub.cardLast4}` : (language === 'ko' ? '카드' : 'Card');
     const dateLabel = formatDate(activeSub.cancelAtPeriodEnd ? activeSub.currentPeriodEnd : (activeSub.nextBillingAt || activeSub.currentPeriodEnd));
     const meta = document.createElement('p');
     meta.className = 'sub-active-meta';
@@ -564,7 +564,10 @@
         const title = document.createElement('span');
         title.textContent = language === 'ko' ? order.titleKo : order.titleEn;
         const meta = document.createElement('span');
-        meta.textContent = `${formatPrice(order.amount, order.currency)} · ${order.status}`;
+        const statusLabel = language === 'ko'
+          ? ({ fulfilled: '지급 완료', paid: '결제 완료', refunded: '환불됨', created: '결제 대기', cancelled: '취소됨', failed: '실패' }[order.status] || order.status)
+          : order.status;
+        meta.textContent = `${formatPrice(order.amount, order.currency)} · ${statusLabel}`;
         row.append(title, meta);
         ordersEl.append(row);
       }

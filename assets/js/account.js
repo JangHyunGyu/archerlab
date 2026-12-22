@@ -60,8 +60,8 @@
       edit: '이름 변경', save: '저장', cancel: '취소',
       nameSaved: '이름을 바꿨어요.', nameError: '1~40자로 입력해 주세요.',
       creditsLabel: '공용 크레딧', passesLabel: '이용권', subLabel: '월간 구독',
-      creditsEmpty: '미생성 (+1,000 크레딧)', creditsFail: '확인 불가',
-      noPasses: '활성 이용권 없음', loading: '불러오는 중...',
+      creditsEmpty: '아직 없음 (+1,000 크레딧)', creditsFail: '확인 불가',
+      noPasses: '보유 이용권 없음', loading: '불러오는 중...',
       account: '내 계정 · 이용권 · 패스키',
       accountBilling: '내 계정 · 구독 · 크레딧',
       signOut: '모든 서비스에서 로그아웃',
@@ -427,7 +427,10 @@
         const ord = billingState.orders[0];
         const ordRow = createEl('div', 'summary-order');
         ordRow.append(createEl('span', '', `${copy.latestOrder}: ${korean ? ord.titleKo : ord.titleEn}`));
-        ordRow.append(createEl('span', '', `${formatPrice(ord.amount, ord.currency)} · ${ord.status}`));
+        const statusLabel = korean
+          ? ({ fulfilled: '지급 완료', paid: '결제 완료', refunded: '환불됨', created: '결제 대기', cancelled: '취소됨', failed: '실패' }[ord.status] || ord.status)
+          : ord.status;
+        ordRow.append(createEl('span', '', `${formatPrice(ord.amount, ord.currency)} · ${statusLabel}`));
         sumCard.append(ordRow);
       }
       menuEl.append(sumCard);

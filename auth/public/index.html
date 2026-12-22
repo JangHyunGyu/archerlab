@@ -18,7 +18,7 @@
     <section class="form-panel" aria-labelledby="form-title">
       <p class="eyebrow" id="service-name">ARCHERLAB</p>
       <h2 id="form-title" data-i18n="login">로그인</h2>
-      <p class="form-description" data-i18n="description">구글 계정, 패스키 또는 이메일로 시작하세요.</p>
+      <p class="form-description" data-i18n="description">Google 계정, 패스키, 이메일 중 편한 방법으로 시작해 보세요.</p>
       <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
       <div id="sign-in">
         <div class="oauth-stack">
@@ -90,7 +90,7 @@
           <div class="plan-list" id="billing-plans" hidden></div>
           <button type="button" class="check-button" id="billing-terms-btn" role="checkbox" aria-checked="false" hidden>
             <span class="check-box" aria-hidden="true"></span>
-            <span class="check-text" data-i18n="acceptTerms">유료서비스 및 환불 약관에 동의합니다.</span>
+            <span class="check-text" data-i18n="acceptTerms">유료서비스 · 정기결제 · 환불 약관에 동의합니다.</span>
           </button>
           <div class="billing-orders" id="billing-orders" hidden></div>
           <div class="billing-links">
@@ -109,15 +109,15 @@
           </div>
           <form id="adult-overseas-form" class="adult-form" hidden>
             <div class="birth-grid">
-              <input id="birth-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Birth year" required>
-              <input id="birth-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Birth month" required>
-              <input id="birth-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Birth day" required>
+              <input id="birth-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="출생 연도" required>
+              <input id="birth-month" type="text" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="출생 월" required>
+              <input id="birth-day" type="text" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="출생 일" required>
             </div>
             <button type="button" class="check-button" id="adult-confirm-btn" role="checkbox" aria-checked="false">
               <span class="check-box" aria-hidden="true"></span>
-              <span class="check-text" data-i18n="adultConfirmText">I confirm I am 18 years of age or older.</span>
+              <span class="check-text" data-i18n="adultConfirmText">본인은 만 18세 이상임을 확인합니다.</span>
             </button>
-            <button type="submit" class="inline-save-button adult-submit" id="adult-age-submit" data-i18n="adultSubmitBtn">Verify 18+</button>
+            <button type="submit" class="inline-save-button adult-submit" id="adult-age-submit" data-i18n="adultSubmitBtn">만 18세 이상 확인 완료</button>
           </form>
         </div>
         <div class="passkey-card" id="passkey-card" hidden>

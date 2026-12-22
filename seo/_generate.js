@@ -8,21 +8,21 @@ const C = {
   ko: {
     htmlLang:'ko',
     why_title:'archerlab은 무엇인가',
-    why:['1인 개발자가 만드는 웹 사이드 프로젝트 허브','AI 골프 스윙 분석, 라틴댄스 모션 코칭, 로맨스 VN, 캐주얼 게임까지','전부 브라우저에서 무설치로 동작','코드·디자인·기획 모두 1인 운영'],
+    why:['1인 개발자가 만드는 웹 사이드 프로젝트 허브','AI 골프 스윙 분석, 라틴댄스 모션 코칭, 로맨스 비주얼 노벨, 캐주얼 게임까지','전부 브라우저에서 무설치로 동작','코드·디자인·기획 모두 1인 운영'],
     how_title:'둘러보는 법',
-    how:['아래 [지금 보기] 클릭','관심 있는 카테고리(게임, 커뮤니티, 유틸, 정보) 선택','각 프로젝트는 별도 도메인에서 즉시 실행'],
+    how:['아래 [지금 보기] 클릭','관심 있는 카테고리(게임, 커뮤니티, 유틸, 정보) 선택','각 프로젝트는 전용 주소에서 바로 열립니다'],
     faq_title:'자주 묻는 질문',
     faqs:[
-      ['1인 개발이 정말 가능한가요?','네. AI 코딩 도구와 관리 가능한 스코프 설정이 핵심입니다. 하나하나 작게 시작해서 살아남는 것만 키웁니다.'],
-      ['수익 모델은?','일부는 광고, 일부는 트래픽 검증용 무료, 일부는 실험. 살아남는 프로젝트만 다음 단계로.'],
-      ['어떤 기술 스택을 쓰나요?','Cloudflare Workers + 정적 HTML + 최소 의존성. 운영 비용을 0에 가깝게.']
+      ['1인 개발이 정말 가능한가요?','네. AI 코딩 도구를 쓰고, 혼자 감당할 수 있는 크기로 범위를 좁히는 게 중요합니다. 하나하나 작게 시작해서 반응이 있는 것만 키웁니다.'],
+      ['수익 모델은?','일부는 광고를 붙이고, 일부는 유입 검증용 무료로, 일부는 실험용으로 둡니다. 반응이 있는 프로젝트만 다음 단계로 키웁니다.'],
+      ['어떤 기술 스택을 쓰나요?','Cloudflare Workers와 정적 HTML을 조합하고 의존성을 줄여 운영 비용을 거의 0에 가깝게 유지합니다.']
     ],
     picks_title:'대표 프로젝트',
     main_name:'AI 골프 스윙 분석',
-    main_desc:'영상만 올리면 AI가 자세·템포·임팩트를 진단. 무설치 무료.',
+    main_desc:'영상만 올리면 AI가 자세·템포·임팩트를 짚어 줍니다. 설치 없이 무료로 쓸 수 있습니다.',
     sec_name:'라틴댄스 메이트',
     sec_label:'한국 동호회',
-    sec_desc:'살사·바차타 동호회 찾기 + AI 모션 코칭. 직장인 입문자용.',
+    sec_desc:'살사·바차타 동호회 찾기와 AI 모션 코칭을 묶었습니다. 직장인 입문자도 쉽게 시작할 수 있습니다.',
     cta:'지금 보기 →',
     other_langs_label:'다른 언어',
     footer:'© archerlab.dev — 1인 개발 사이드 프로젝트 허브'
@@ -53,14 +53,14 @@ const C = {
 
 const PAGES = {
   ko: [
-    { slug:'side-project-idea', h1:'웹 사이드 프로젝트 아이디어 — 1인 개발자가 실제로 만든 20개', title:'웹 사이드 프로젝트 아이디어 | 1인 개발자 실전 사례 2026', meta:'1인 개발자가 실제로 운영 중인 웹 사이드 프로젝트 20가지 — AI 도구, 게임, 뉴스, VN. 아이디어 + 기술 스택 공개.', intro:'"웹 사이드 프로젝트 아이디어"를 검색하면 대부분 To-Do 앱, 날씨 앱 같은 튜토리얼 수준입니다. 허브에는 실제로 사용자가 들어오는 20개가 있습니다.' },
-    { slug:'1in-gaebal', h1:'1인 개발 — 어떻게 20개를 동시에 운영하는가', title:'1인 개발 가이드 | 20개 프로젝트 동시 운영 노하우', meta:'1인 개발자가 20개 사이드 프로젝트를 동시에 운영하는 방법. 스코프 관리, AI 도구 활용, 운영 비용 최소화.', intro:'1인 개발의 가장 큰 적은 "다 만들고 싶은 마음"입니다. 작게 자르고 빠르게 검증하고 살아남는 것만 키우는 게 전부입니다.' },
-    { slug:'vibe-coding', h1:'바이브 코딩 — AI 시대의 1인 개발 워크플로우', title:'바이브 코딩 가이드 | AI 시대 1인 개발 워크플로우 2026', meta:'바이브 코딩(vibe coding)으로 사이드 프로젝트를 빠르게 만드는 워크플로우. Claude Code 활용 사례.', intro:'"바이브 코딩"은 AI에게 다 맡기는 게 아닙니다. 작은 단위로 자르고, 매번 검증하고, 컨텍스트를 관리하는 기술입니다.' }
+    { slug:'side-project-idea', h1:'웹 사이드 프로젝트 아이디어 — 1인 개발자가 실제로 만든 21개', title:'웹 사이드 프로젝트 아이디어 | 1인 개발자 실전 사례 2026', meta:'1인 개발자가 실제로 운영 중인 웹 사이드 프로젝트 21가지 — AI 도구, 게임, 뉴스, 비주얼 노벨. 아이디어와 기술 스택을 공개합니다.', intro:'"웹 사이드 프로젝트 아이디어"를 검색하면 대부분 To-Do 앱, 날씨 앱 같은 튜토리얼 수준입니다. 허브에는 실제로 사용자가 들어오는 21개가 있습니다.' },
+    { slug:'1in-gaebal', h1:'1인 개발 — 어떻게 21개를 동시에 운영하는가', title:'1인 개발 가이드 | 21개 프로젝트 동시 운영 노하우', meta:'1인 개발자가 21개 사이드 프로젝트를 동시에 운영하는 방법. 범위 관리, AI 도구 활용, 운영 비용 절감.', intro:'1인 개발의 가장 큰 적은 "다 만들고 싶은 마음"입니다. 작게 자르고 빠르게 검증하고 살아남는 것만 키우는 게 전부입니다.' },
+    { slug:'vibe-coding', h1:'바이브 코딩 — AI 시대의 1인 개발 워크플로우', title:'바이브 코딩 가이드 | AI 시대 1인 개발 워크플로우 2026', meta:'바이브 코딩(vibe coding)으로 사이드 프로젝트를 빠르게 만드는 워크플로우. Claude Code 활용 사례.', intro:'"바이브 코딩"은 작업을 작게 나누고, 단계마다 직접 검증하며 맥락을 챙기는 개발 방식입니다.' }
   ],
   en: [
-    { slug:'side-project-ideas', h1:'Side Project Ideas — 20 Real Apps from One Solo Dev', title:'Side Project Ideas | 20 Real Apps from a Solo Dev 2026', meta:'Twenty real side projects shipped by one solo developer — AI tools, games, news, visual novels. Ideas plus the actual stack.', intro:'Most "side project ideas" lists end at todo apps and weather apps. The hub has twenty that actually have users — with the real stack and lessons behind them.' },
-    { slug:'solo-developer-portfolio', h1:'Solo Developer Portfolio — How to Run 20 Projects at Once', title:'Solo Developer Portfolio | Running 20 Projects at Once 2026', meta:'How a solo developer ships and runs twenty side projects in parallel. Scope discipline, AI tooling, and near-zero ops cost.', intro:'The biggest enemy of solo dev is "wanting to build everything." The trick is small slices, fast validation, and only growing what survives.' },
-    { slug:'vibe-coding-examples', h1:'Vibe Coding Examples — AI-Era Solo Dev Workflow', title:'Vibe Coding Examples | AI-Era Solo Dev Workflow 2026', meta:'Real vibe coding workflow examples from a solo dev shipping twenty projects with Claude Code.', intro:'"Vibe coding" is not handing everything to the AI. It is small slices, constant verification, and disciplined context management — with the AI as a fast collaborator.' }
+    { slug:'side-project-ideas', h1:'Side Project Ideas — 21 Real Apps from One Solo Dev', title:'Side Project Ideas | 21 Real Apps from a Solo Dev 2026', meta:'Twenty-one real side projects shipped by one solo developer — AI tools, games, news, visual novels. Ideas plus the actual stack.', intro:'Most "side project ideas" lists end at todo apps and weather apps. The hub has twenty-one that actually have users — with the real stack and lessons behind them.' },
+    { slug:'solo-developer-portfolio', h1:'Solo Developer Portfolio — How to Run 21 Projects at Once', title:'Solo Developer Portfolio | Running 21 Projects at Once 2026', meta:'How a solo developer ships and runs twenty-one side projects in parallel. Scope discipline, AI tooling, and near-zero ops cost.', intro:'The biggest enemy of solo dev is "wanting to build everything." The trick is small slices, fast validation, and only growing what survives.' },
+    { slug:'vibe-coding-examples', h1:'Vibe Coding Examples — AI-Era Solo Dev Workflow', title:'Vibe Coding Examples | AI-Era Solo Dev Workflow 2026', meta:'Real vibe coding workflow examples from a solo dev shipping twenty-one projects with Claude Code.', intro:'"Vibe coding" is not handing everything to the AI. It is small slices, constant verification, and disciplined context management — with the AI as a fast collaborator.' }
   ]
 };
 
