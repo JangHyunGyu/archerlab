@@ -948,7 +948,11 @@ export async function recordWebhookEvent(db, { provider, eventId, orderId = null
     `INSERT OR IGNORE INTO payment_webhook_events (provider, event_id, order_id, event_type, payload_hash, status, received_at)
      VALUES (?, ?, ?, ?, ?, 'received', ?)`
   ).bind(provider, eventId, orderId, eventType, payloadHash, nowSec).run();
-  return { duplicate: Number(res?.meta?.changes || 0) !== 1, payloadHash };
+  const duplicate = Number(res?.meta?.changes || 0) !== 1;
+  const row = duplicate
+    ? await db.prepare('SELECT status FROM payment_webhook_events WHERE provider = ? AND event_id = ?').bind(provider, eventId).first()
+    : null;
+  return { duplicate, processed: row?.status === 'processed', payloadHash };
 }
 
 /**

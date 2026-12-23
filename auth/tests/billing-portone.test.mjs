@@ -84,7 +84,7 @@ before(async () => {
       BILLING_PROVIDER: 'portone',
       BILLING_CHECKOUT_ENABLED: 'true',
       BILLING_MODE: 'test',
-      BILLING_TEST_ALLOWLIST: 'tester@gmail.com,overseas-member@gmail.com',
+      BILLING_TEST_ALLOWLIST: 'tester@gmail.com,overseas-member@gmail.com,webhook-tester@gmail.com',
       PORTONE_STORE_ID: 'store-test-001',
       PORTONE_CHANNEL_KEY_KRW: 'ch-krw-001',
       PORTONE_CHANNEL_KEY_USD: 'ch-usd-001',
@@ -331,6 +331,40 @@ test('PortOne Standard Webhooks HMAC verification accepts valid Transaction.Paid
     'webhook-signature': await signStandardWebhook(TEST_WEBHOOK_SECRET, 'msg_123', String(nowSec - 600), payload),
   });
   await assert.rejects(() => adapter.verifyWebhook({ headers: oldHeaders, rawBody: payload, provider: 'portone', nowSec }), e => e.status === 401);
+});
+
+test('a paid webhook is fulfilled on retry after the credits service fails, then deduplicated', async () => {
+  const b = new Browser(fixture.mf, '203.0.113.61');
+  const { csrf } = await emailLogin(b, fixture, 'webhook-tester@gmail.com');
+  const userId = (await b.json(account + '/api/status')).data.user.id;
+  const order = await b.json(account + '/api/billing/orders', {
+    csrf, sku: 'credits_5000', idempotencyKey: 'idem_webhook_retry_1', termsAccepted: true, termsVersion: '2026-12-07',
+  });
+  assert.equal(order.response.status, 200, JSON.stringify(order.data));
+  const orderId = order.data.orderId;
+  const row = await fixture.db.prepare('SELECT amount, currency FROM billing_orders WHERE order_id = ?').bind(orderId).first();
+  const payload = JSON.stringify({ type: 'Transaction.Paid', data: { paymentId: orderId, amount: { total: row.amount }, currency: row.currency } });
+  const deliver = async () => {
+    const stamp = String(Math.floor(Date.now() / 1000));
+    const response = await fixture.mf.dispatchFetch(account + '/api/billing/webhook/portone', {
+      method: 'POST', body: payload,
+      headers: { 'webhook-id': 'msg_retry_1', 'webhook-timestamp': stamp, 'webhook-signature': await signStandardWebhook(TEST_WEBHOOK_SECRET, 'msg_retry_1', stamp, payload) },
+    });
+    return { status: response.status, data: await response.json() };
+  };
+  const eventStatus = async () => (await fixture.db.prepare("SELECT status FROM payment_webhook_events WHERE event_id = 'msg_retry_1'").first()).status;
+  const balance = () => fixture.mockCredits.get(userId)?.balance;
+
+  fixture.mockCredits.get = () => { throw new Error('credits down'); };
+  try { assert.equal((await deliver()).status, 503); } finally { delete fixture.mockCredits.get; }
+  assert.equal(await eventStatus(), 'received');
+
+  assert.deepEqual(await deliver(), { status: 200, data: { ok: true, duplicate: false } });
+  assert.equal(await eventStatus(), 'processed');
+  const granted = balance();
+  assert.ok(granted > 1000);
+  assert.deepEqual(await deliver(), { status: 200, data: { ok: true, duplicate: true } });
+  assert.equal(balance(), granted);
 });
 
 test('adult verification enforces KR PASS (hashed CI only) vs overseas 18+ age gate and surfaces status in service tokens', async () => {

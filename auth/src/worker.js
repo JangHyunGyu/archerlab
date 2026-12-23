@@ -110,7 +110,8 @@ class Account {
     this.db = env.DB.withSession('first-primary');
     this.browser = cookie(request, BROWSER) || random();
     this.cookies = [];
-    if (!cookie(request, BROWSER)) this.cookies.push(setCookie(BROWSER, this.browser, 1800));
+    // 같은 값의 만료 시각만 연장: 사용 중 CSRF 불일치 방지
+    this.cookies.push(setCookie(BROWSER, this.browser, 1800));
   }
   get secret() {
     const value = this.env.SESSION_SECRET || '';
@@ -847,7 +848,8 @@ class Account {
         eventType: String(event?.eventType || 'unknown'),
         rawBody,
       });
-      if (recorded.duplicate) return json({ ok: true, duplicate: true });
+      // 'received'로 남은 이벤트: 이전 이행 실패로 보고 재처리
+      if (recorded.processed) return json({ ok: true, duplicate: true });
       if (event?.eventType === 'payment.paid' && event.orderId) {
         const ord = await this.db.prepare('SELECT amount, currency FROM billing_orders WHERE order_id = ?').bind(String(event.orderId)).first();
         if (ord) {
@@ -919,8 +921,8 @@ function privateResponse(request, response, cookies = [], env = null) {
   const isCentralHtml = reqUrl.origin === ACCOUNT && Boolean(headers.get('Content-Type')?.includes('text/html'));
   const allowPortOne = Boolean(env?.PORTONE_STORE_ID) && isCentralHtml;
   const csp = allowPortOne
-    ? "default-src 'none'; script-src 'self' https://cdn.portone.io; style-src 'self'; img-src 'self' data: https://*.portone.io https://*.tosspayments.com; font-src 'self'; connect-src 'self' https://api.portone.io https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com; frame-src 'self' https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com https://*.danalpay.com https://*.kcp.co.kr https://*.inicis.com https://*.nicepay.co.kr; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-    : "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    ? "default-src 'none'; script-src 'self' https://cdn.portone.io; style-src 'self' https://fonts.googleapis.com; img-src 'self' data: https://*.portone.io https://*.tosspayments.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.portone.io https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com; frame-src 'self' https://*.portone.io https://*.iamport.co https://*.tosspayments.com https://*.payletter.com https://*.danalpay.com https://*.kcp.co.kr https://*.inicis.com https://*.nicepay.co.kr; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    : "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
   headers.set('Cache-Control', 'no-store'); headers.set('Pragma', 'no-cache');
   headers.set('Referrer-Policy', 'no-referrer'); headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY'); headers.set('X-Robots-Tag', 'noindex, nofollow');

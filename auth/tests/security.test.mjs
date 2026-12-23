@@ -57,6 +57,13 @@ test('status is private, cookies are host-only, Secure, HttpOnly and Lax', async
   for (const flag of ['__Host-', 'Secure', 'HttpOnly', 'SameSite=Lax', 'Path=/']) assert.match(cookies, new RegExp(flag));
   assert.doesNotMatch(cookies, /Domain=/);
 });
+test('the browser proof keeps its value and gets a fresh lifetime on every response', async () => {
+  const visitor = new Browser(fixture.mf, '203.0.113.12');
+  const proof = response => response.headers.getSetCookie().find(value => value.startsWith('__Host-al_browser='));
+  const first = proof(await visitor.request(account + '/api/status'));
+  assert.match(first, /Max-Age=1800/);
+  assert.equal(proof(await visitor.request(account + '/api/status')), first);
+});
 test('CORS rejects unregistered origins and uses exact approved origins', async () => {
   for (const origin of ['https://evil.example', 'https://latindance.kr', 'https://harem.archerlab.dev.evil.example']) {
     const response = await browser.request(account + '/api/status', undefined, { headers: { Origin: origin } });

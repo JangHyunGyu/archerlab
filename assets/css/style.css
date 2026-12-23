@@ -1104,16 +1104,16 @@ body.app-launcher-open {
 
 @media (max-width: 520px) {
   .account-link {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 9px;
     font-size: 12px;
   }
 
   .account-link[data-account-state="member"] {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 50%;
     justify-content: center;

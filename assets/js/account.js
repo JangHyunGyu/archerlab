@@ -59,6 +59,7 @@
       signedIn: '로그인됨 · ArcherLab',
       edit: '이름 변경', save: '저장', cancel: '취소',
       nameSaved: '이름을 바꿨어요.', nameError: '1~40자로 입력해 주세요.',
+      nameFailed: '저장하지 못했어요. 다시 시도해 주세요.',
       creditsLabel: '공용 크레딧', passesLabel: '이용권', subLabel: '월간 구독',
       creditsEmpty: '아직 없음 (+1,000 크레딧)', creditsFail: '확인 불가',
       noPasses: '보유 이용권 없음', loading: '불러오는 중...',
@@ -72,6 +73,7 @@
       signedIn: 'Signed in · ArcherLab',
       edit: 'Edit', save: 'Save', cancel: 'Cancel',
       nameSaved: 'Display name updated.', nameError: 'Enter 1 to 40 characters.',
+      nameFailed: 'Could not save. Please try again.',
       creditsLabel: 'Shared credits', passesLabel: 'Service passes', subLabel: 'Monthly plan',
       creditsEmpty: 'Not created (+1,000 Credits)', creditsFail: 'Unavailable',
       noPasses: 'No active passes', loading: 'Loading...',
@@ -250,6 +252,34 @@
         .finally(() => { billingPending = null; });
     }
 
+    async function post(path, body) {
+      const response = await fetch(`${ACCOUNT}${path}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        credentials: 'include', cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Object.assign(new Error(data.error || 'session_unavailable'), { status: response.status });
+      return data;
+    }
+
+    async function fetchStatus() {
+      const status = await post('/api/status', {});
+      centralCsrf = String(status.csrf || '');
+      return status;
+    }
+
+    // 브라우저 쿠키 만료로 CSRF가 거부된 경우에만 새 값으로 1회 재시도
+    async function postWithCsrf(path, body) {
+      if (!centralCsrf) await fetchStatus();
+      try {
+        return await post(path, { ...body, csrf: centralCsrf });
+      } catch (err) {
+        if (err.status !== 403 || err.message !== 'csrf_denied') throw err;
+        await fetchStatus();
+        return post(path, { ...body, csrf: centralCsrf });
+      }
+    }
+
     async function submitName(nextName) {
       if (savingName || !currentUser) return;
       const clean = String(nextName || '').replace(/[\x00-\x1f\x7f]/g, '').replace(/\s+/g, ' ').trim();
@@ -261,23 +291,7 @@
       }
       savingName = true;
       try {
-        if (!centralCsrf) {
-          const stRes = await fetch(`${ACCOUNT}/api/status`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
-            credentials: 'include', cache: 'no-store'
-          });
-          if (stRes.ok) {
-            const st = await stRes.json();
-            centralCsrf = String(st.csrf || '');
-          }
-        }
-        const res = await fetch(`${ACCOUNT}/api/profile`, {
-          method: 'POST', credentials: 'include', cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ csrf: centralCsrf, name: clean })
-        });
-        if (!res.ok) throw new Error('profile_failed');
-        const data = await res.json();
+        const data = await postWithCsrf('/api/profile', { name: clean });
         if (data && data.user && data.user.name) {
           currentUser = { ...currentUser, name: String(data.user.name) };
           applyLinkUI(currentUser);
@@ -287,8 +301,8 @@
         editingName = false;
         nameFeedback = copy.nameSaved;
         nameFeedbackError = false;
-      } catch (_err) {
-        nameFeedback = copy.nameError;
+      } catch (err) {
+        nameFeedback = err.status === 400 ? copy.nameError : copy.nameFailed;
         nameFeedbackError = true;
       } finally {
         savingName = false;
@@ -299,21 +313,12 @@
     async function performLogout() {
       closeMenu();
       try {
-        if (!centralCsrf) {
-          const stRes = await fetch(`${ACCOUNT}/api/status`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
-            credentials: 'include', cache: 'no-store'
-          });
-          if (stRes.ok) centralCsrf = String((await stRes.json()).csrf || '');
-        }
-        if (centralCsrf) {
-          await fetch(`${ACCOUNT}/api/logout`, {
-            method: 'POST', credentials: 'include', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ csrf: centralCsrf })
-          });
-        }
-      } catch (_err) {}
+        await postWithCsrf('/api/logout', {});
+      } catch (_err) {
+        // 로그아웃 미확인: 서버 세션이 끝난 경우에만 비회원 상태로 전환
+        const status = await fetchStatus().catch(() => null);
+        if (!status || status.user) return;
+      }
       currentUser = null;
       billingState = null;
       billingLoadedAt = 0;
