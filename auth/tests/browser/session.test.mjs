@@ -18,8 +18,10 @@ after(async () => { await engine?.close(); await fixture?.close(); });
 // Service pages come from the harness upstream with the injected SDK; hub pages come from the repo.
 // `respond` may return a Playwright fulfil object to replace one response.
 async function open(url, { signedIn = true, language = 'ko' } = {}) {
-  const member = new Browser(fixture.mf, `198.51.100.${++visitor}`);
-  if (signedIn) await emailLogin(member, fixture, `session-${visitor}@gmail.com`);
+  const id = ++visitor;
+  const subnets = ['198.51.100', '203.0.113', '192.0.2'];
+  const member = new Browser(fixture.mf, `${subnets[id % subnets.length]}.${id}`);
+  if (signedIn) await emailLogin(member, fixture, `session-${id}@gmail.com`);
   const ctx = await engine.newContext({ locale: language === 'ko' ? 'ko-KR' : 'en-US', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   if (signedIn) await ctx.addCookies([...member.cookies.get(account)].map(([name, value]) => ({ name, value, domain: 'account.archerlab.dev', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })));
   const state = { respond: null };
@@ -51,7 +53,7 @@ async function open(url, { signedIn = true, language = 'ko' } = {}) {
     window.addEventListener('archerlab:session', event => window.sessionEvents.push(event.detail && event.detail.id));
   });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  if (url.startsWith(hub)) {
+  if (url.startsWith(hub) || url.startsWith(account)) {
     if (signedIn) await page.locator('[data-account-state="member"]').waitFor();
   } else await page.evaluate(() => window.archerlabAccount.ready);
   return {
@@ -141,7 +143,43 @@ test('a failed name save asks for a retry and keeps the typed name; only a rejec
     h.state.respond = url => url.pathname === '/api/profile' ? { status: 429, body: '{"error":"rate_limited"}' } : null;
     await menu.locator('.name-input').fill('보관할 이름'); await menu.locator('.name-save').click();
     await menu.locator('.name-msg', { hasText: '저장하지 못했어요' }).waitFor();
+    assert.equal(await menu.locator('.name-input').inputValue(), '보관할 이름');
   } finally { await h.ctx.close(); }
+});
+
+test('hub late billing data leaves the name being typed alone', async () => {
+  const h = await open(hub + '/');
+  try {
+    let release; const held = new Promise(resolve => { release = resolve; });
+    await h.page.route(account + '/api/billing/me', async route => { await held; await route.fallback(); });
+    await h.page.locator('[data-account-link]').click();
+    const menu = h.page.locator('[data-archerlab-hub-popover] .menu');
+    await menu.locator('[data-action="edit-name"]').click();
+    const input = menu.locator('.name-input');
+    await input.fill('작성중');
+    const billing = h.page.waitForResponse(response => response.url().endsWith('/api/billing/me'));
+    release(); await billing;
+    await h.page.keyboard.type('이름');
+    assert.equal(await input.inputValue(), '작성중이름');
+    await menu.locator('[data-action="cancel-name"]').click();
+    assert.doesNotMatch(await menu.textContent(), /불러오는 중/);
+  } finally { await h.ctx.close(); }
+});
+
+test('the central account page retries once with a fresh CSRF token after proof expiry', async () => {
+  const s = await open(account + '/');
+  try {
+    await s.expireProof();
+    await s.page.locator('#edit-name-btn').click();
+    await s.page.locator('#name-input').fill('중앙새이름');
+    await s.page.locator('#name-form button[type="submit"]').click();
+    await s.page.waitForFunction(() => document.getElementById('member-name').textContent === '중앙새이름');
+
+    await s.expireProof();
+    await s.page.locator('#logout').click();
+    await s.page.locator('#sign-in').waitFor({ state: 'visible' });
+    assert.equal(await s.serverUser(), null);
+  } finally { await s.ctx.close(); }
 });
 
 test('page changes, late billing data and tab returns leave the name being typed alone', async () => {

@@ -608,11 +608,24 @@
     $('notice').textContent = text; $('notice').hidden = !text;
     $('notice').toggleAttribute('data-error', error);
   }
-  async function api(path, body) {
+  // 30분 이상 유휴로 CSRF 토큰이 만료됐을 때 상태 API에서 새 값만 다시 받아 1회 재시도
+  async function refreshCsrf() {
+    const response = await fetch('/api/status', { credentials: 'same-origin', cache: 'no-store' });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.csrf) return false;
+    state = state ? { ...state, csrf: result.csrf } : result;
+    return true;
+  }
+  async function api(path, body, retried = false) {
     const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store',
-      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, csrf: state.csrf }) } : {}) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'generic');
+      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, csrf: state && state.csrf }) } : {}) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (body && !retried && response.status === 403 && result.error === 'csrf_denied' && await refreshCsrf()) {
+        return api(path, body, true);
+      }
+      throw new Error(result.error || 'generic');
+    }
     return result;
   }
   async function action(callback) {

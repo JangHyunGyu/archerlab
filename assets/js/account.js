@@ -243,11 +243,11 @@
             applyLinkUI(currentUser);
             writeHint(currentUser);
           }
-          if (menuOpen) renderMenu();
+          refreshMenu();
         })
         .catch(() => {
           billingState = { credits: { available: false }, entitlements: [], orders: [] };
-          if (menuOpen) renderMenu();
+          refreshMenu();
         })
         .finally(() => { billingPending = null; });
     }
@@ -327,8 +327,36 @@
       window.dispatchEvent(new CustomEvent('archerlab:session', { detail: null }));
     }
 
+    function isTypingName() {
+      if (!editingName || !menuEl || !portalRoot) return false;
+      const active = 'activeElement' in portalRoot ? portalRoot.activeElement : document.activeElement;
+      return Boolean(active && active === menuEl.querySelector('.name-input'));
+    }
+
+    function menuItemKey(el) {
+      return el.getAttribute('data-action') || el.getAttribute('href') || '';
+    }
+
+    // 이름 입력 중에는 백그라운드 갱신을 미뤄 작성값과 초점을 보존
+    function refreshMenu() {
+      if (!menuOpen || isTypingName()) return;
+      const active = portalRoot && 'activeElement' in portalRoot ? portalRoot.activeElement : null;
+      const focusKey = active && menuEl.contains(active) ? menuItemKey(active) : '';
+      renderMenu();
+      if (!focusKey) return;
+      const items = menuEl.querySelectorAll('button, a');
+      for (const item of items) {
+        if (menuItemKey(item) === focusKey) {
+          item.focus({ preventScroll: true });
+          return;
+        }
+      }
+    }
+
     function renderMenu() {
       if (!menuEl || !currentUser) return;
+      const typedInput = editingName ? menuEl.querySelector('.name-input') : null;
+      const typedName = typedInput ? typedInput.value : null;
       menuEl.replaceChildren();
       menuEl.append(createEl('div', 'sheet-grab'));
 
@@ -338,6 +366,7 @@
       const closeBtn = createEl('button', 'close-btn', '✕');
       closeBtn.type = 'button';
       closeBtn.setAttribute('aria-label', copy.close);
+      closeBtn.setAttribute('data-action', 'close');
       closeBtn.addEventListener('click', closeMenu);
       statusRow.append(pill, closeBtn);
       menuEl.append(statusRow);
@@ -367,12 +396,14 @@
         const inp = createEl('input', 'name-input');
         inp.type = 'text';
         inp.maxLength = 40;
-        inp.value = currentUser.name || '';
+        inp.value = typedName !== null ? typedName : (currentUser.name || '');
         const btns = createEl('div', 'name-btns');
         const saveBtn = createEl('button', 'name-save', copy.save);
         saveBtn.type = 'submit';
+        saveBtn.setAttribute('data-action', 'save-name');
         const cancelBtn = createEl('button', 'name-cancel', copy.cancel);
         cancelBtn.type = 'button';
+        cancelBtn.setAttribute('data-action', 'cancel-name');
         cancelBtn.addEventListener('click', () => { editingName = false; nameFeedback = ''; renderMenu(); });
         form.addEventListener('submit', ev => { ev.preventDefault(); void submitName(inp.value); });
         btns.append(saveBtn, cancelBtn);
@@ -453,7 +484,7 @@
         if (!logoutConfirm) {
           clearLogoutArm();
           logoutConfirm = true;
-          logoutTimer = setTimeout(() => { logoutConfirm = false; if (menuOpen) renderMenu(); }, 5000);
+          logoutTimer = setTimeout(() => { logoutConfirm = false; refreshMenu(); }, 5000);
           renderMenu();
           return;
         }
