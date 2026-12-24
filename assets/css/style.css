@@ -4,7 +4,7 @@
   color-scheme: dark;
   --bg: #110d0a;
   --bg-raised: #18130e;
-  --card: rgba(25, 19, 14, 0.88);
+  --card: rgba(24, 19, 14, 0.97);
   --card-hover: rgba(34, 26, 19, 0.96);
   --text: #f3ead8;
   --text-secondary: #c3b59e;
@@ -47,16 +47,27 @@ body {
   margin: 0;
   overflow-x: hidden;
   color: var(--text);
-  background:
-    linear-gradient(180deg, rgba(17, 13, 10, 0.44) 0%, rgba(17, 13, 10, 0.86) 58%, #110d0a 100%),
-    url("../images/archerlab-antique-sky.webp") center top / cover fixed no-repeat,
-    var(--bg);
+  background: linear-gradient(180deg, rgba(17, 13, 10, 0.44) 0%, rgba(17, 13, 10, 0.86) 58%, #110d0a 100%);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Fixed sky on its own layer: background-attachment: fixed repaints on every scroll */
+body::before {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
+  content: "";
+  background: url("../images/archerlab-antique-sky.webp") center top / cover no-repeat;
+  will-change: transform;
 }
 
 body > header,
@@ -130,6 +141,13 @@ body > header {
   background: rgba(17, 13, 10, 0.88);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
+}
+
+/* Set by constellation.js on devices that cannot keep up */
+.sky-lite body > header {
+  background: rgba(17, 13, 10, 0.98);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .navbar {
@@ -484,8 +502,6 @@ main {
   border-radius: var(--radius-card);
   color: var(--text);
   background: var(--card);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px rgba(241, 215, 156, 0.05), 0 10px 28px rgba(0, 0, 0, 0.42);
   transform: translateZ(0);
   transition: border-color 220ms ease, background 220ms ease, box-shadow 260ms ease, transform 260ms var(--ease);
